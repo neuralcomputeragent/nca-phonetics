@@ -10,8 +10,8 @@ from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import (APART, HEARD, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, WAVE, Reader, Reading,
-                           Situation, between, find, heard, sounding, unlikeness, warped)
+from nca_phonetics import (APART, HEARD, MELODY, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, WAVE, Reader,
+                           Reading, Situation, between, find, heard, melody, sounding, sung, unlikeness, warped)
 from nca_phonetics.comparing import aligned, parted
 
 
@@ -20,6 +20,13 @@ def voiced(seconds: float, pitch: float, seed: int = 0) -> np.ndarray:
     at = np.arange(int(16000 * seconds)) / 16000.0
     wave = sum(np.sin(2 * np.pi * pitch * k * at) / k for k in range(1, 12))
     return (0.2 * wave / np.abs(wave).max() + 0.01 * np.random.default_rng(seed).standard_normal(len(at))).astype(np.float32)
+
+
+def gliding(low: float, high: float, seconds: float = 0.4) -> np.ndarray:
+    """A voice whose pitch moves evenly, in octaves, from ``low`` to ``high`` hertz."""
+    at = np.arange(int(16000 * seconds)) / (16000.0 * seconds)
+    phase = 2 * np.pi * np.cumsum(low * (high / low) ** at) / 16000.0
+    return (0.3 * sum(np.sin(k * phase) / k for k in range(1, 6))).astype(np.float32)
 
 
 def kernel() -> Kernel:
@@ -148,7 +155,8 @@ def test_the_path_of_an_alignment_accounts_for_its_distance() -> None:
     second = [rng.standard_normal((n, 8)).astype(np.float32) for n in (7, 4, 11)]
     first, second = ([t / np.linalg.norm(t, axis=1, keepdims=True) for t in side] for side in (first, second))
     apart, left, right, used = aligned(first, second)
-    whole, early, late, pace = parted(first, second)
+    whole, early, late, pace, tune = parted(first, second)
+    assert not tune.any()
     for k, (a, b) in enumerate(zip(first, second)):
         steps = [(left[k, s], right[k, s]) for s in range(used.shape[1]) if used[k, s]]
         assert steps[0] == (len(a) - 1, len(b) - 1) and steps[-1] == (0, 0)
@@ -207,3 +215,37 @@ def test_a_sound_is_found_where_it_was_put_in_a_longer_stretch() -> None:
     assert place.starts[0] <= 27 and place.ends[1] >= 35  # the stated spreads come within two rows of its true edges
     with pytest.raises(ValueError):
         find(((), longer))
+
+
+def test_melody_follows_a_rising_and_a_falling_voice() -> None:
+    rising, falling = melody(gliding(120.0, 180.0)), melody(gliding(180.0, 120.0))
+    assert len(rising) == len(heard(gliding(120.0, 180.0)))
+    for tune, moved in ((rising, np.log2(1.5)), (falling, -np.log2(1.5))):
+        pitch = tune[tune[:, 1] > 0, 0]
+        assert len(pitch) > 0.8 * len(tune)
+        assert np.median(pitch[-5:]) - np.median(pitch[:5]) == pytest.approx(0.85 * moved, abs=0.1)
+    elsewhere = melody(gliding(200.0, 300.0, 0.3))  # the same rise by a higher and quicker voice
+    assert sung([rising], [elsewhere])[0] < 0.05 < 0.2 < sung([rising], [falling])[0]
+    assert sung([rising], [None])[0] == 0.0
+    assert not melody(np.zeros(4000, np.float32)).any()
+
+
+def test_intoning_through_the_kernel_agrees_with_the_library() -> None:
+    wave = gliding(140.0, 100.0)
+    request = Request(MELODY.type(), ((WAVE.type(), wave),), required=frozenset({0}))
+    np.testing.assert_array_equal(through(kernel(), Workspace(), budget=4)(request).value, melody(wave))
+
+
+def test_a_distinction_of_melody_alone_is_read_once_it_is_pointed_at() -> None:
+    rng = np.random.default_rng(5)
+    kind = crossed(rng)[0]
+    reader = Reader(2)
+    for k in range(6):
+        low = 100.0 + 15.0 * k
+        reader.teach(syllable(kind, 5, rng), 0, melody(gliding(low, 1.5 * low)))
+        reader.teach(syllable(kind, 5, rng), 1, melody(gliding(1.5 * low, low)))
+    fresh = syllable(kind, 5, rng)
+    assert reader.read([fresh], [melody(gliding(130.0, 195.0, 0.3))]).choice == 0
+    assert reader.read([fresh], [melody(gliding(195.0, 130.0, 0.3))]).choice == 1
+    request = Request(READING.type(), ((POINTED.type(), (reader, (fresh,), (melody(gliding(195.0, 130.0, 0.3)),))),), required=frozenset({0}))
+    assert through(kernel(), Workspace(), budget=4)(request).value.choice == 1

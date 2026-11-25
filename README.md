@@ -2,20 +2,23 @@
 
 A listener for speech sounds, installed as an Elisa package. It turns a waveform into frames in which a phone said by
 one person lies near the same phone said by another, says how unlike two heard stretches are, reads a fresh stretch
-from a few that someone pointed at, and says whether to answer, hear again or ask. A learner of spoken words can
+from a few that someone pointed at, and says whether to answer, hear again or ask. Beside the frames it measures the
+melody of the voice, which the frames do not carry. A learner of spoken words can
 build on it instead of on raw frequency bands. Discover the `nca.packages` entry point `nca.phonetics`; the package
 needs only NumPy and the core.
 
 | Operation | Input | Result |
 |---|---|---|
 | `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
+| `phonetics/intone` | `phonetics.waveform-16k` | `phonetics.melody`: two numbers every 10 ms, in step with the heard rows: the pitch in octaves above the stretch's median, and 1 where a pitch was found |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
 | `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
-| `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, and one or more hearings of a fresh utterance | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
+| `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, one or more hearings of a fresh utterance, and optionally the melody of each hearing | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
 
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
-`warped` compares many pairs at once and gives what `phonetics/compare` gives for each.
+`warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` compares the
+melodies of many pairs. `Reader.teach` and `Reader.read` take a stretch's melody as an optional last argument.
 
 ## The listener
 
@@ -47,6 +50,45 @@ phone pairs of a family, 2,000 triplets a direction; chance is 0.50.
 | frequency bands alone, mean of the first four | 0.604 | 0.622 | 0.664 |
 
 No family reaches 0.90. Consonant length is not heard: the Italian score is no better than the frequency bands give.
+
+**The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
+phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
+of them from another language; neighbouring sounds are free. Mean over base sounds, 1,000 triplets a direction:
+
+| Family | this listener | frequency bands | duration alone |
+|---|---:|---:|---:|
+| voicing | 0.767 | 0.683 | 0.528 |
+| place | 0.705 | 0.539 | 0.516 |
+| manner | 0.804 | 0.677 | 0.520 |
+| vowel quality | 0.706 | 0.579 | 0.511 |
+| vowel length (a, aː) | 0.510 | 0.472 | 0.586 |
+| consonant length (t, tː) | 0.496 | 0.480 | 0.698 |
+| aspiration (t, tʰ) | 0.532 | 0.493 | 0.490 |
+| nasality (a, ã) | 0.541 | 0.507 | 0.504 |
+| ejectives (k, kʼ; four base sounds, two or three languages each) | 0.519 | 0.482 | 0.524 |
+| implosives (b, ɓ) | 0.503 | 0.506 | 0.475 |
+
+The listener tells which phone it is in languages it never met, and nothing that its six source languages do not
+write as a different phone: length, aspiration, nasality and glottalic release are at chance.
+
+**Tone.** Mandarin syllables read alone by six voices (Tone Perfect), four tones. A and B are one syllable in two
+tones from one voice, X the same syllable in one of them from another voice; tone pairs with at least 100 triplets:
+
+| Compared by | mean | tone 1 / 3 | 1 / 4 | 2 / 4 |
+|---|---:|---:|---:|---:|
+| the heard frames | 0.635 | 0.531 | 0.636 | 0.736 |
+| frequency bands | 0.752 | 0.906 | 0.622 | 0.729 |
+| melody (`sung`) | 0.810 | 0.609 | 0.866 | 0.955 |
+| all three, each saying how much nearer X is, added | 0.882 | 0.805 | 0.892 | 0.948 |
+
+Melody fails where the low tone goes creaky and the pitch is lost; the spectrum hears the creak. Taught as a
+convention through `Reader`, fourteen sets of four syllables crossing a consonant with a tone (cai1, sai1, cai4,
+sai4), three voices teaching one example a syllable each and the other voices probed:
+
+| Reader given | the consonant decides | the tone decides | sets at 0.80 under both |
+|---|---:|---:|---:|
+| heard frames only | 0.917 | 0.752 | 5 of 14 |
+| heard frames and melody | 0.917 | 0.917 | 13 of 14 |
 
 **Learning words of an unheard language from fewer examples.** Eight Welsh and eight Ukrainian words; a teacher
 points at the meaning of one spoken example at a time; after every eighth example the learner answers two blocks of
@@ -128,12 +170,15 @@ questions a stream.
 | Family | Natural recordings | Standing |
 |---|---|---|
 | voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.70 to 0.86 across speakers, under the 0.90 aimed at; conventions 0.82 to 0.99 |
-| consonant length | Italian | not told apart (0.55); followed as a convention 0.72 |
-| vowel length, nasal vowels | Swahili, French: named only | marks named on 22% and 40% of frames; telling apart untested |
-| aspiration, pitch and tone, stress and intonation | none heard by this listener | untested; each band is normalised over the stretch, and no tone or stress was taught |
-| clicks, ejectives | no aligned recordings were available | untested |
+| the same four across languages | 95 languages, hand-cut | 0.71 to 0.80 with X from another language |
+| consonant length | Italian; 95 languages | not told apart (0.55; 0.50 across languages); followed as a convention 0.72 |
+| vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.54, 0.53) |
+| ejectives, implosives | a few languages of the 95 | not told apart (0.52, 0.50), on few tokens |
+| pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.92 |
+| stress and intonation, clicks | none heard through this package | untested |
 
-No synthetic speech was used; the one distinction made by hand is the slowed recording above.
+No synthetic speech was used; the one distinction made by hand is the slowed recording above. Tone in running
+speech is untested.
 
 ## Reproducing
 

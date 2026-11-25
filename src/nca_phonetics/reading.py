@@ -1,8 +1,8 @@
 """Reading a fresh stretch of speech from a few stretches someone pointed at.
 
-Four readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
-half, and one only how long the stretches last. The whole reader answers, unless another accounts for what was
-taught better by a clear margin. When the two halves both account for what was taught and yet choose differently,
+Five readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
+half, one only how long the stretches last, and one only their melodies where those are given. The whole reader
+answers, unless another accounts for what was taught better by a clear margin. When the two halves both account for what was taught and yet choose differently,
 two readings of the pointing still fit and the answer is marked open."""
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import numpy as np
 
 from .comparing import parted
 
-RIDGE, FIT, CLEARLY, READERS = 0.1, 0.25, 2, 4
+RIDGE, FIT, CLEARLY, READERS = 0.1, 0.25, 2, 5
 
 
 @dataclass(frozen=True)
@@ -48,30 +48,35 @@ def fitted(pooled: np.ndarray, crossed: np.ndarray, points: np.ndarray, things: 
 
 
 class Reader:
-    """What has been pointed at so far: heard stretches, the thing each was pointed at, and the distances among them,
-    kept so that reading stays cheap. ``teach`` adds an example; ``read`` leaves the reader as it was."""
+    """What has been pointed at so far: heard stretches, the melody of each where one was given, the thing each was
+    pointed at, and the distances among them, kept so that reading stays cheap. ``teach`` adds an example; ``read``
+    leaves the reader as it was."""
 
     def __init__(self, things: int) -> None:
-        self.things, self.heard, self.points = things, [], []
+        self.things, self.heard, self.tunes, self.points = things, [], [], []
         self.among = np.zeros((READERS, 0, 0))
 
-    def teach(self, heard: np.ndarray, point: int) -> None:
+    def teach(self, heard: np.ndarray, point: int, tune: np.ndarray | None = None) -> None:
         if not 0 <= point < self.things:
             raise ValueError("pointed at a thing outside the scene")
-        row = parted([heard] * len(self.heard), self.heard) if self.heard else np.zeros((READERS, 0))
         count = len(self.heard)
+        row = parted([heard] * count, self.heard, [tune] * count, self.tunes) if count else np.zeros((READERS, 0))
         grown = np.zeros((READERS, count + 1, count + 1))
         grown[:, :count, :count], grown[:, count, :count], grown[:, :count, count] = self.among, row, row
         self.among = grown
         self.heard.append(np.asarray(heard, dtype=np.float32))
+        self.tunes.append(tune)
         self.points.append(point)
 
-    def read(self, hearings: list[np.ndarray]) -> Reading:
-        """One fresh utterance, heard once or several times; the hearings' scores are averaged."""
+    def read(self, hearings: list[np.ndarray], tunes: list[np.ndarray | None] | None = None) -> Reading:
+        """One fresh utterance, heard once or several times, with the melody of each hearing where pitch may matter;
+        the hearings' scores are averaged."""
         if len(set(self.points)) < 2:
             raise ValueError("nothing to choose between yet")
         points = np.array(self.points)
-        across = np.stack([parted([h] * len(self.heard), self.heard) for h in hearings], 1)
+        count = len(self.heard)
+        tunes = tunes if tunes is not None else [None] * len(hearings)
+        across = np.stack([parted([h] * count, self.heard, [tune] * count, self.tunes) for h, tune in zip(hearings, tunes)], 1)
         score, spared = fitted(*likeness(self.among, across), points, self.things)
         score = score.mean(1)
         chosen = score.argmax(1)

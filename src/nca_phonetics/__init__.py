@@ -9,24 +9,28 @@ from nca.abi import Contract, Manifest
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 
 from .acting import Situation, choose
-from .comparing import unlikeness, warped
+from .comparing import sung, unlikeness, warped
 from .finding import Found, find
-from .hearing import between, heard, sounding
+from .hearing import between, heard, melody, sounding
 from .reading import Reader, Reading
 
-__all__ = ["ACT", "APART", "COMPARE", "FIND", "HEARD", "LISTEN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SITUATION",
-           "SOUGHT", "STEP", "WAVE", "Act", "Compare", "Find", "Found", "Listen", "Read", "Reader", "Reading", "Situation",
-           "between", "choose", "contribute", "find", "heard", "sounding", "unlikeness", "warped"]
+__all__ = ["ACT", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "MELODY", "PAIR", "PLACE", "POINTED", "READ",
+           "READING", "SITUATION", "SOUGHT", "STEP", "WAVE", "Act", "Compare", "Find", "Found", "Intone", "Listen", "Read",
+           "Reader", "Reading", "Situation", "between", "choose", "contribute", "find", "heard", "melody", "sounding", "sung",
+           "unlikeness", "warped"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
 HEARD = Constructor("phonetics.heard-frames", "1", 0,
                     "One unit-length row of 64 numbers every 10 ms: what the listener keeps of the sound.")
+MELODY = Constructor("phonetics.melody", "1", 0,
+                     "Two numbers every 10 ms, in step with the heard rows: the pitch of the voice in octaves above the "
+                     "median of the stretch, and 1 where a pitch was found.")
 PAIR = Constructor("phonetics.heard-pair", "1", 0, "Two heard stretches to compare.")
 APART = Constructor("phonetics.unlikeness", "1", 0,
                     "Mean cosine distance along the best alignment of two heard stretches: 0 alike, 2 opposite.")
 POINTED = Constructor("phonetics.pointed-and-fresh", "1", 0,
-                      "A reader holding the heard stretches pointed at so far, and one or more hearings of a fresh "
-                      "utterance.")
+                      "A reader holding the heard stretches pointed at so far, one or more hearings of a fresh "
+                      "utterance, and optionally the melody of each hearing.")
 READING = Constructor("phonetics.reading", "1", 0,
                       "The thing chosen, the margin of its score over the runner-up, and whether two readings still fit.")
 SITUATION = Constructor("phonetics.situation", "1", 0,
@@ -39,6 +43,7 @@ PLACE = Constructor("phonetics.found-place", "1", 0,
                     "The rows that hold the sound, how unlike the nearest example they are, and the spread of the "
                     "start and of the end over the examples that agree on the place.")
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
+INTONE = Manifest("phonetics/intone", "1", Contract((WAVE.type(),), MELODY.type()))
 COMPARE = Manifest("phonetics/compare", "1", Contract((PAIR.type(),), APART.type()))
 READ = Manifest("phonetics/read", "1", Contract((POINTED.type(),), READING.type()))
 ACT = Manifest("phonetics/act", "1", Contract((SITUATION.type(),), STEP.type()))
@@ -52,6 +57,13 @@ class Listen:
         return heard(waveform)
 
 
+class Intone:
+    manifest = INTONE
+
+    def invoke(self, waveform: Any) -> np.ndarray:
+        return melody(waveform)
+
+
 class Compare:
     manifest = COMPARE
 
@@ -62,9 +74,9 @@ class Compare:
 class Read:
     manifest = READ
 
-    def invoke(self, given: tuple[Reader, tuple[np.ndarray, ...]]) -> Reading:
-        reader, hearings = given
-        return reader.read(list(hearings))
+    def invoke(self, given: tuple[Any, ...]) -> Reading:
+        reader, hearings, *tunes = given
+        return reader.read(list(hearings), list(tunes[0]) if tunes else None)
 
 
 class Act:
@@ -82,6 +94,6 @@ class Find:
 
 
 def contribute(store: Store) -> Ref:
-    items = (WAVE, HEARD, PAIR, APART, POINTED, READING, SITUATION, STEP, SOUGHT, PLACE,
-             *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {}) for kind in (Listen, Compare, Read, Act, Find)))
-    return store.put(Composite("phonetics", "4", tuple(store.put(item) for item in items)))
+    items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, READING, SITUATION, STEP, SOUGHT, PLACE,
+             *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {}) for kind in (Listen, Intone, Compare, Read, Act, Find)))
+    return store.put(Composite("phonetics", "5", tuple(store.put(item) for item in items)))
