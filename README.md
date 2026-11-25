@@ -10,15 +10,15 @@ needs only NumPy and the core.
 | Operation | Input | Result |
 |---|---|---|
 | `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
-| `phonetics/intone` | `phonetics.waveform-16k` | `phonetics.melody`: two numbers every 10 ms, in step with the heard rows: the pitch in octaves above the stretch's median, and 1 where a pitch was found |
+| `phonetics/intone` | `phonetics.waveform-16k` | `phonetics.melody`: three numbers every 10 ms, in step with the heard rows: the pitch in octaves above the stretch's median, 1 where a pitch was found, and the loudness in bels below the loudest frame |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
 | `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
 | `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, one or more hearings of a fresh utterance, and optionally the melody of each hearing | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
 
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
-`warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` compares the
-melodies of many pairs. `Reader.teach` and `Reader.read` take a stretch's melody as an optional last argument.
+`warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` and `stressed` compare the
+pitch and the loudness of many pairs. `Reader.teach` and `Reader.read` take a stretch's melody as an optional last argument.
 
 ## The listener
 
@@ -88,7 +88,12 @@ sai4), three voices teaching one example a syllable each and the other voices pr
 | Reader given | the consonant decides | the tone decides | sets at 0.80 under both |
 |---|---:|---:|---:|
 | heard frames only | 0.917 | 0.752 | 5 of 14 |
-| heard frames and melody | 0.917 | 0.917 | 13 of 14 |
+| heard frames and melody | 0.916 | 0.916 | 13 of 14 |
+
+**Stress.** English two-syllable words cut from LibriSpeech, stressed on the first or the second syllable; sixteen
+words of each pattern from 40 speakers are pointed at and 226 words from 33 other speakers are read, twenty draws.
+The reader given frames only is right in 0.619, with pitch 0.612, with pitch and loudness 0.653. Where a whole
+word is loud or high says little about which of its syllables is stressed; stress is not mastered.
 
 **Learning words of an unheard language from fewer examples.** Eight Welsh and eight Ukrainian words; a teacher
 points at the meaning of one spoken example at a time; after every eighth example the learner answers two blocks of
@@ -175,7 +180,8 @@ questions a stream.
 | vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.54, 0.53) |
 | ejectives, implosives | a few languages of the 95 | not told apart (0.52, 0.50), on few tokens |
 | pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.92 |
-| stress and intonation, clicks | none heard through this package | untested |
+| stress | English, 73 speakers | 0.65 as a convention over different words (chance 0.50) |
+| intonation, clicks | none heard through this package | untested |
 
 No synthetic speech was used; the one distinction made by hand is the slowed recording above. Tone in running
 speech is untested.

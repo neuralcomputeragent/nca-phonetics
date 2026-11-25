@@ -55,18 +55,19 @@ def sounding(waveform: Any, below: float = 50.0, margin: int = 2) -> np.ndarray:
     return wave[max(0, heard[0] - margin) * HOP:min(count, heard[-1] + 1 + margin) * HOP]
 
 
-LOWEST, HIGHEST, SPAN, CLEAR, QUIET, HIGHER = 60.0, 400.0, 640, 0.5, 1e-3, 0.03
+LOWEST, HIGHEST, SPAN, CLEAR, QUIET, HIGHER, FAINTEST = 60.0, 400.0, 640, 0.5, 1e-3, 0.03, -4.0
 LAGS = np.arange(int(RATE / HIGHEST), int(RATE / LOWEST) + 1)
 TAPER = np.hanning(SPAN).astype(np.float32)
 TAPERED = np.correlate(TAPER, TAPER, "full")[SPAN - 1:][LAGS] / float(TAPER @ TAPER)
 
 
 def melody(waveform: Any) -> np.ndarray:
-    """The pitch of the voice every 10 ms, in step with the heard rows: two columns, the fundamental frequency in
-    octaves above the median of the stretch given, and 1 where a pitch was found (0 and 0 where not). The frequency
-    is the best peak, from 60 to 400 Hz and within an octave of the median, of the autocorrelation of a 40 ms
-    window with the window's own autocorrelation divided out; a frame has a pitch when that peak is at least half
-    the frame's power and the frame is within 30 dB of the loudest."""
+    """The pitch and loudness of the voice every 10 ms, in step with the heard rows: three columns, the fundamental
+    frequency in octaves above the median of the stretch given, 1 where a pitch was found (0 and 0 where not), and
+    the frame's power in bels below the loudest frame, no lower than -4. The frequency is the best peak, from 60 to
+    400 Hz and within an octave of the median, of the autocorrelation of a 40 ms window with the window's own
+    autocorrelation divided out; a frame has a pitch when that peak is at least half the frame's power and the
+    frame is within 30 dB of the loudest."""
     wave = samples(waveform)
     wave = np.pad(wave, (0, max(0, WINDOW - len(wave))))
     count = 1 + (len(wave) - WINDOW) // HOP
@@ -77,7 +78,8 @@ def melody(waveform: Any) -> np.ndarray:
     strength = own[:, LAGS] / (own[:, :1] * TAPERED + 1e-12)
     favoured = strength - HIGHER * np.log2(LAGS / LAGS[0])  # of two equal peaks the shorter period is the pitch
     voiced = (strength.max(1) >= CLEAR) & (own[:, 0] > QUIET * own[:, 0].max())
-    out = np.zeros((count, 2), np.float32)
+    out = np.zeros((count, 3), np.float32)
+    out[:, 2] = np.maximum(np.log10(own[:, 0] / max(float(own[:, 0].max()), 1e-12) + 1e-12), FAINTEST)
     if not voiced.any():
         return out
     middle = np.median(np.log2(RATE / LAGS[favoured[voiced].argmax(1)]))

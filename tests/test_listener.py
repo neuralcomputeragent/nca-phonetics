@@ -11,7 +11,7 @@ from nca.thinking import through
 from nca.workspace import Workspace
 
 from nca_phonetics import (APART, HEARD, MELODY, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, WAVE, Reader,
-                           Reading, Situation, between, find, heard, melody, sounding, sung, unlikeness, warped)
+                           Reading, Situation, between, find, heard, melody, sounding, stressed, sung, unlikeness, warped)
 from nca_phonetics.comparing import aligned, parted
 
 
@@ -155,8 +155,8 @@ def test_the_path_of_an_alignment_accounts_for_its_distance() -> None:
     second = [rng.standard_normal((n, 8)).astype(np.float32) for n in (7, 4, 11)]
     first, second = ([t / np.linalg.norm(t, axis=1, keepdims=True) for t in side] for side in (first, second))
     apart, left, right, used = aligned(first, second)
-    whole, early, late, pace, tune = parted(first, second)
-    assert not tune.any()
+    whole, early, late, pace, tune, weight = parted(first, second)
+    assert not tune.any() and not weight.any()
     for k, (a, b) in enumerate(zip(first, second)):
         steps = [(left[k, s], right[k, s]) for s in range(used.shape[1]) if used[k, s]]
         assert steps[0] == (len(a) - 1, len(b) - 1) and steps[-1] == (0, 0)
@@ -227,7 +227,11 @@ def test_melody_follows_a_rising_and_a_falling_voice() -> None:
     elsewhere = melody(gliding(200.0, 300.0, 0.3))  # the same rise by a higher and quicker voice
     assert sung([rising], [elsewhere])[0] < 0.05 < 0.2 < sung([rising], [falling])[0]
     assert sung([rising], [None])[0] == 0.0
-    assert not melody(np.zeros(4000, np.float32)).any()
+    assert not melody(np.zeros(4000, np.float32))[:, :2].any()
+    swelling = melody(gliding(150.0, 150.0) * np.linspace(0.05, 1.0, 6400, dtype=np.float32))
+    fading = melody(gliding(150.0, 150.0) * np.linspace(1.0, 0.05, 6400, dtype=np.float32))
+    assert swelling[2, 2] < swelling[-3, 2] and swelling[:, 2].max() == 0.0
+    assert stressed([swelling], [fading])[0] > 0.5 > 0.1 > stressed([swelling], [swelling[::2]])[0]
 
 
 def test_intoning_through_the_kernel_agrees_with_the_library() -> None:

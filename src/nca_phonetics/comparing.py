@@ -51,11 +51,11 @@ def warped(first: Sequence[np.ndarray], second: Sequence[np.ndarray]) -> np.ndar
 
 def parted(first: Sequence[np.ndarray], second: Sequence[np.ndarray], tunes: Sequence[np.ndarray | None] | None = None,
            others: Sequence[np.ndarray | None] | None = None) -> np.ndarray:
-    """How unlike each pair is in five ways, one a row: over the whole best alignment, over its early half, over its
-    late half, in how long the two stretches last (the absolute log ratio of their lengths), and in melody, where
-    ``tunes`` and ``others`` give the melody of each stretch (0 where they do not). The halves let a reader attend
-    to where in a stretch a difference lies; length gives back what warping time removes; melody is what the heard
-    rows do not carry."""
+    """How unlike each pair is in six ways, one a row: over the whole best alignment, over its early half, over its
+    late half, in how long the two stretches last (the absolute log ratio of their lengths), and in pitch and in
+    loudness, where ``tunes`` and ``others`` give the melody of each stretch (0 where they do not). The halves let
+    a reader attend to where in a stretch a difference lies; length gives back what warping time removes; pitch
+    and loudness are what the heard rows do not carry."""
     apart, left, right, used = aligned(first, second)
     a = np.stack([np.pad(x, ((0, left.max() + 1 - len(x)), (0, 0)))[i] for x, i in zip(first, left)])
     b = np.stack([np.pad(y, ((0, right.max() + 1 - len(y)), (0, 0)))[j] for y, j in zip(second, right)])
@@ -63,9 +63,10 @@ def parted(first: Sequence[np.ndarray], second: Sequence[np.ndarray], tunes: Seq
     late = used & (np.arange(used.shape[1])[None, :] < used.sum(1, keepdims=True) / 2.0)
     early = used & ~late
     pace = np.abs(np.log([len(x) / len(y) for x, y in zip(first, second)]))
-    tune = sung(tunes, others) if tunes is not None and others is not None else np.zeros(len(first))
+    given = tunes is not None and others is not None
+    tune, weight = (sung(tunes, others), stressed(tunes, others)) if given else (np.zeros(len(first)), np.zeros(len(first)))
     return np.stack([apart, (cost * early).sum(1) / np.maximum(early.sum(1), 1), (cost * late).sum(1) / np.maximum(late.sum(1), 1),
-                     pace, tune])
+                     pace, tune, weight])
 
 
 POINTS = 16
@@ -87,6 +88,18 @@ def sung(first: Sequence[np.ndarray | None], second: Sequence[np.ndarray | None]
     for k, (x, y) in enumerate(zip(first, second)):
         a, b = drawn(x), drawn(y)
         if a is not None and b is not None:
+            apart[k] = np.abs(a - b).mean()
+    return apart
+
+
+def stressed(first: Sequence[np.ndarray | None], second: Sequence[np.ndarray | None]) -> np.ndarray:
+    """How unlike each pair of stretches is in where it is loud: the loudness of each, drawn out to sixteen points,
+    and the mean absolute difference in bels. A pair in which a stretch has no melody given gives 0."""
+    at = np.linspace(0.0, 1.0, POINTS)
+    apart = np.zeros(len(first))
+    for k, (x, y) in enumerate(zip(first, second)):
+        if x is not None and y is not None:
+            a, b = (np.interp(at, np.linspace(0.0, 1.0, len(rows)), rows[:, 2]) for rows in (x, y))
             apart[k] = np.abs(a - b).mean()
     return apart
 

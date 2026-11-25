@@ -1,7 +1,7 @@
 """Reading a fresh stretch of speech from a few stretches someone pointed at.
 
-Five readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
-half, one only how long the stretches last, and one only their melodies where those are given. The whole reader
+Six readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
+half, one only how long the stretches last, and two only their pitch and only their loudness where a melody is given. The whole reader
 answers, unless another accounts for what was taught better by a clear margin. When the two halves both account for what was taught and yet choose differently,
 two readings of the pointing still fit and the answer is marked open."""
 from __future__ import annotations
@@ -12,7 +12,7 @@ import numpy as np
 
 from .comparing import parted
 
-RIDGE, FIT, CLEARLY, READERS = 0.1, 0.25, 2, 5
+RIDGE, FIT, CLEARLY, READERS = 0.1, 0.25, 2, 6
 
 
 @dataclass(frozen=True)
