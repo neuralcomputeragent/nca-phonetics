@@ -181,7 +181,8 @@ questions a stream.
 | ejectives, implosives | a few languages of the 95 | not told apart (0.52, 0.50), on few tokens |
 | pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.92 |
 | stress | English, 73 speakers | 0.65 as a convention over different words (chance 0.50) |
-| intonation, clicks | none heard through this package | untested |
+| clicks, ejectives in running speech | Nǁng and Sanzhi Dargwa narratives, five or six speakers each | not told apart (0.52 to 0.65; frequency bands 0.49 to 0.70) |
+| intonation | none heard through this package | untested |
 
 No synthetic speech was used; the one distinction made by hand is the slowed recording above. Tone in running
 speech is untested.
