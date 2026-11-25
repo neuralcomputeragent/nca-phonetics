@@ -55,6 +55,12 @@ def sounding(waveform: Any, below: float = 50.0, margin: int = 2) -> np.ndarray:
     return wave[max(0, heard[0] - margin) * HOP:min(count, heard[-1] + 1 + margin) * HOP]
 
 
+def between(rows: np.ndarray, start: float, end: float) -> np.ndarray:
+    """The heard rows whose windows are centred from ``start`` up to ``end`` seconds into the waveform."""
+    centre = (np.arange(len(rows)) * HOP + WINDOW / 2) / RATE
+    return rows[(centre >= start) & (centre < end)]
+
+
 @lru_cache
 def weights() -> dict[str, np.ndarray]:
     with as_file(files(__package__).joinpath("listener.npz")) as path, np.load(path) as kept:

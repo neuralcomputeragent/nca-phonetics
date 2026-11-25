@@ -1,4 +1,4 @@
-"""The listener and the comparison as registered operations, and the arithmetic they rest on."""
+"""The listener, the comparison, the reader and the next step as registered operations, and the arithmetic they rest on."""
 from __future__ import annotations
 
 import numpy as np
@@ -10,7 +10,9 @@ from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import APART, HEARD, PAIR, WAVE, heard, sounding, unlikeness, warped
+from nca_phonetics import (APART, HEARD, PAIR, POINTED, READING, SITUATION, STEP, WAVE, Reader, Reading, Situation, between,
+                           heard, sounding, unlikeness, warped)
+from nca_phonetics.comparing import aligned, parted
 
 
 def voiced(seconds: float, pitch: float, seed: int = 0) -> np.ndarray:
@@ -86,3 +88,93 @@ def test_a_sound_shorter_than_one_window_still_gives_a_row() -> None:
 def test_what_is_not_a_waveform_is_refused(bad: list) -> None:
     with pytest.raises(ValueError):
         heard(bad)
+
+
+def syllable(parts: tuple[np.ndarray, np.ndarray], frames: int, rng: np.random.Generator) -> np.ndarray:
+    """A made-up heard stretch: one direction for its early part, another for its late part, with noise."""
+    rows = np.concatenate([np.tile(parts[0], (frames, 1)), np.tile(parts[1], (frames, 1))]) + 0.3 * rng.standard_normal((2 * frames, 8))
+    return (rows / np.linalg.norm(rows, axis=1, keepdims=True)).astype(np.float32)
+
+
+def crossed(rng: np.random.Generator) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Four kinds of stretch crossing two early parts with two late parts: (a, x), (b, x), (a, y), (b, y)."""
+    a, b, x, y = rng.standard_normal((4, 8))
+    return [(a, x), (b, x), (a, y), (b, y)]
+
+
+def test_two_opposite_kinds_leave_the_other_two_open_and_teaching_them_closes_it() -> None:
+    rng = np.random.default_rng(0)
+    kinds = crossed(rng)
+    reader = Reader(2)
+    for k in range(6):
+        reader.teach(syllable(kinds[0], 5 + k % 3, rng), 0)
+        reader.teach(syllable(kinds[3], 5 + k % 2, rng), 1)
+    first = [reader.read([syllable(kind, 6, rng)]) for kind in kinds]
+    assert [r.choice for r in (first[0], first[3])] == [0, 1]
+    assert [r.open for r in first] == [False, True, True, False]
+    for _ in range(6):  # the early part decides: (b, x) goes with (b, y), (a, y) with (a, x)
+        reader.teach(syllable(kinds[1], 6, rng), 1)
+        reader.teach(syllable(kinds[2], 6, rng), 0)
+    after = [reader.read([syllable(kind, 6, rng)]) for kind in kinds]
+    assert [r.choice for r in after] == [0, 1, 0, 1]
+    assert not any(r.open for r in after)
+
+
+def test_reading_through_the_kernel_agrees_with_the_reader() -> None:
+    rng = np.random.default_rng(1)
+    kinds = crossed(rng)
+    reader = Reader(2)
+    for k in range(12):
+        reader.teach(syllable(kinds[k % 4], 5, rng), (0, 1, 0, 1)[k % 4])
+    hearings = (syllable(kinds[1], 6, rng), syllable(kinds[1], 4, rng))
+    request = Request(READING.type(), ((POINTED.type(), (reader, hearings)),), required=frozenset({0}))
+    got = through(kernel(), Workspace(), budget=4)(request).value
+    assert got == reader.read(list(hearings))
+    assert got.choice == 1 and got.margin > 0.0
+
+
+def test_a_reader_refuses_to_read_before_two_things_were_pointed_at() -> None:
+    reader = Reader(2)
+    reader.teach(np.eye(8, dtype=np.float32)[:3], 0)
+    with pytest.raises(ValueError):
+        reader.read([np.eye(8, dtype=np.float32)[:3]])
+    with pytest.raises(ValueError):
+        reader.teach(np.eye(8, dtype=np.float32)[:3], 2)
+
+
+def test_the_path_of_an_alignment_accounts_for_its_distance() -> None:
+    rng = np.random.default_rng(2)
+    first = [rng.standard_normal((n, 8)).astype(np.float32) for n in (5, 9, 14)]
+    second = [rng.standard_normal((n, 8)).astype(np.float32) for n in (7, 4, 11)]
+    first, second = ([t / np.linalg.norm(t, axis=1, keepdims=True) for t in side] for side in (first, second))
+    apart, left, right, used = aligned(first, second)
+    whole, early, late = parted(first, second)
+    for k, (a, b) in enumerate(zip(first, second)):
+        steps = [(left[k, s], right[k, s]) for s in range(used.shape[1]) if used[k, s]]
+        assert steps[0] == (len(a) - 1, len(b) - 1) and steps[-1] == (0, 0)
+        cost = [1.0 - float(a[i] @ b[j]) for i, j in steps]
+        assert np.mean(cost) == pytest.approx(apart[k], abs=1e-5) == pytest.approx(whole[k], abs=1e-5)
+        half = (len(steps) + 1) // 2
+        assert np.mean(cost[:half]) == pytest.approx(late[k], abs=1e-5)
+        assert np.mean(cost[half:]) == pytest.approx(early[k], abs=1e-5)
+
+
+def test_the_next_step_weighs_what_is_gained_against_what_it_costs() -> None:
+    def step(margin: float, open_: bool, to_come: int = 20, left: int = 2, hearing: float = 0.03, question: float = 0.15) -> str:
+        situation = Situation(Reading(0, margin, open_), left, to_come, hearing, question)
+        request = Request(STEP.type(), ((SITUATION.type(), situation),), required=frozenset({0}))
+        return through(kernel(), Workspace(), budget=4)(request).value
+
+    assert step(0.9, False) == "answer"
+    assert step(0.2, False) == "hear again"
+    assert step(0.2, False, left=0) == "answer"
+    assert step(0.2, False, hearing=0.3) == "answer"
+    assert step(0.9, True) == "ask"
+    assert step(0.9, True, to_come=3) == "answer"
+    assert step(0.2, True, to_come=3) == "hear again"
+    assert step(0.9, True, question=5.0) == "answer"
+
+
+def test_rows_are_cut_by_the_time_of_their_centres() -> None:
+    rows = np.arange(20, dtype=np.float32)[:, None]
+    np.testing.assert_array_equal(between(rows, 0.03, 0.06)[:, 0], [2.0, 3.0, 4.0])  # centred at 12.5 ms, then every 10 ms

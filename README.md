@@ -1,17 +1,21 @@
 # Phonetics
 
 A listener for speech sounds, installed as an Elisa package. It turns a waveform into frames in which a phone said by
-one person lies near the same phone said by another, and it says how unlike two heard stretches are. A learner of
-spoken words can build on it instead of on raw frequency bands. Discover the `nca.packages` entry point
-`nca.phonetics`; the package needs only NumPy and the core.
+one person lies near the same phone said by another, says how unlike two heard stretches are, reads a fresh stretch
+from a few that someone pointed at, and says whether to answer, hear again or ask. A learner of spoken words can
+build on it instead of on raw frequency bands. Discover the `nca.packages` entry point `nca.phonetics`; the package
+needs only NumPy and the core.
 
 | Operation | Input | Result |
 |---|---|---|
 | `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
 
-`sounding` cuts a clip padded with silence to the stretch that holds sound. `warped` compares many pairs at once and
-gives what `phonetics/compare` gives for each.
+| `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, and one or more hearings of a fresh utterance | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
+| `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
+
+`sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
+`warped` compares many pairs at once and gives what `phonetics/compare` gives for each.
 
 ## The listener
 
@@ -56,11 +60,51 @@ Adding the listener saves 35% of the examples in Welsh and 37% in Ukrainian (95%
 once, after the way of adding the listener had been chosen on four other vocabularies. The cuts between words come
 from the corpus, and in Ukrainian most teaching orders already end at one example a word, the smallest count tried.
 
-Heard through the kernel in a fresh process, a clip of about 0.4 s takes 6 ms (9 ms at the 95th percentile), two
-fresh processes return identical frames, and the process peaks at 372 MB with the core loaded.
+Heard through the kernel in a fresh process, a clip of about 0.4 s takes 6 ms (9 ms at the 95th percentile) and a
+whole utterance 0.004 s a second of speech, two fresh processes return identical frames, and the process peaks at
+372 MB with the core loaded.
 
-## Reproducing the word test
+**Following the convention that was taught.** Four syllables cross two distinctions, such as pa, ba, ta, da. The
+same recordings are taught twice: once with the first distinction deciding what is pointed at, once with the second.
+Spanish and Italian syllables cut from running speech by the corpus alignment; eight examples a syllable from one
+half of the speakers, probes from the other half. Share of probes read as the taught convention requires, first
+convention / second convention:
 
-`evaluation/teach_words.py folder deployment` runs the test through the installed package and prints the counts,
-a digest of the frames heard, the time a clip takes and the memory used. Its docstring names the files it reads.
-It needs `ffmpeg` to decode the clips.
+| Distinctions crossed | Spanish | Italian |
+|---|---|---|
+| voicing, place | 0.855 / 0.909 | 0.857 / 0.983 |
+| voicing, vowel | 0.861 / 0.991 | 0.873 / 0.988 |
+| place, vowel | 0.882 / 0.891 | 0.926 / 0.892 |
+| manner (t, s), vowel | 0.957 / 0.907 | 0.958 / 0.856 |
+| manner (n, l), vowel | 0.824 / 0.885 | 0.887 / 0.889 |
+| vowel height, backness | 0.873 / 0.928 | 0.884 / 0.966 |
+
+On raw frequency bands no set reaches 0.80 under both conventions. Consonant length fails here too: where ta
+against tːa decides, Italian probes are read 0.62 right.
+
+**Answering, hearing again, asking.** `Reader.read` marks a reading open when a reader of the early half and a
+reader of the late half of the alignments both fit what was taught and choose differently. `phonetics/act` asks what
+an utterance means when its reading is open and enough utterances are still to come, asks for another hearing when
+the margin is one at which a hearing has gained more than it costs, and otherwise answers. Italian, streams of forty
+fresh syllables, every hearing, reading and step a request to the kernel, a hearing costing 0.03 of a right answer
+and a question 0.15:
+
+| Teaching | answer at once | always hear three speakers | `phonetics/act` |
+|---|---:|---:|---:|
+| all four syllables pointed at: share right | 0.907 | 0.971 | 0.974, with 0.6 further hearings an utterance |
+| the same, net of costs | 0.907 | 0.911 | 0.913 |
+| two opposite syllables pointed at, the other two later in the stream (consonant by vowel) | 0.500 | 0.500 | 0.786, with 4 questions a stream |
+| the same streams whole, net of costs | 0.738 | 0.689 | 0.762 |
+
+Hearing again cannot settle which distinction the teacher means; a question can, and the answer decides how later
+utterances are read. Limits: an open convention is noticed on about half of the fresh syllables when a consonant
+and a vowel distinction are crossed, and not when both sit in the consonant or both in the vowel, where asking then
+costs more than it gains (0.700 against 0.750 net); with all four syllables taught it still asks 1.5 needless
+questions a stream.
+
+## Reproducing
+
+`evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
+counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
+folder hear` and then `folder act` run the streams of syllables. Each docstring names the files it reads. Both need
+`ffmpeg` to decode audio.
