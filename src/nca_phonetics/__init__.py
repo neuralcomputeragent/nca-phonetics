@@ -84,4 +84,4 @@ class Find:
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, PAIR, APART, POINTED, READING, SITUATION, STEP, SOUGHT, PLACE,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {}) for kind in (Listen, Compare, Read, Act, Find)))
-    return store.put(Composite("phonetics", "3", tuple(store.put(item) for item in items)))
+    return store.put(Composite("phonetics", "4", tuple(store.put(item) for item in items)))

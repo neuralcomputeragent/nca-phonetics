@@ -50,15 +50,17 @@ def warped(first: Sequence[np.ndarray], second: Sequence[np.ndarray]) -> np.ndar
 
 
 def parted(first: Sequence[np.ndarray], second: Sequence[np.ndarray]) -> np.ndarray:
-    """How unlike each pair is over the whole best alignment, over its early half and over its late half: three rows.
-    The halves let a reader attend to where in a stretch a difference lies."""
+    """How unlike each pair is in four ways, one a row: over the whole best alignment, over its early half, over its
+    late half, and in how long the two stretches last (the absolute log ratio of their lengths). The halves let a
+    reader attend to where in a stretch a difference lies; the last row gives back what warping time removes."""
     apart, left, right, used = aligned(first, second)
     a = np.stack([np.pad(x, ((0, left.max() + 1 - len(x)), (0, 0)))[i] for x, i in zip(first, left)])
     b = np.stack([np.pad(y, ((0, right.max() + 1 - len(y)), (0, 0)))[j] for y, j in zip(second, right)])
     cost = 1.0 - (a * b).sum(2)
     late = used & (np.arange(used.shape[1])[None, :] < used.sum(1, keepdims=True) / 2.0)
     early = used & ~late
-    return np.stack([apart, (cost * early).sum(1) / np.maximum(early.sum(1), 1), (cost * late).sum(1) / np.maximum(late.sum(1), 1)])
+    pace = np.abs(np.log([len(x) / len(y) for x, y in zip(first, second)]))
+    return np.stack([apart, (cost * early).sum(1) / np.maximum(early.sum(1), 1), (cost * late).sum(1) / np.maximum(late.sum(1), 1), pace])
 
 
 def unlikeness(pair: tuple[np.ndarray, np.ndarray]) -> float:

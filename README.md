@@ -10,7 +10,6 @@ needs only NumPy and the core.
 |---|---|---|
 | `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
-
 | `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
 | `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, and one or more hearings of a fresh utterance | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
@@ -25,6 +24,11 @@ two-layer recurrent pass in both directions, and a 64-unit layer, which is what 
 name the phone of every frame in 22.8 hours of phone-aligned Common Voice speech in Catalan, English, Swahili,
 Kinyarwanda, Bashkir and French (84 symbols, 6,000 updates). On speakers of those languages kept out of the fit it
 names 75.6% of frames. The names are not part of this package; only the 64-unit layer is.
+
+Read by its names in the International Phonetic Alphabet, as each corpus writes them, the fitted network names 71.5%
+of speech frames in Catalan, 68.1% in Swahili and 56.3% in English for speakers kept out of the fit, and 44.0% in
+Spanish and 41.8% in Italian, which it never heard (45.0% in Italian with length marks set aside). Marks are named
+worse than letters: the long-vowel mark on 22% of its frames in Swahili, the nasal mark on 40% in French.
 
 ## What was measured
 
@@ -81,7 +85,16 @@ convention / second convention:
 | vowel height, backness | 0.873 / 0.928 | 0.884 / 0.966 |
 
 On raw frequency bands no set reaches 0.80 under both conventions. Consonant length fails here too: where ta
-against tːa decides, Italian probes are read 0.62 right.
+against tːa decides, Italian probes are read 0.62 right by the aligned comparison, and 0.72 once the reader may also
+go by how long each stretch lasted (below).
+
+**A distinction made by hand.** Italian pa and ba, each rendered as recorded and slowed to 0.6 of its speed with
+pitch kept, so that length differs and nothing else does. Eight examples of each of the four kinds, probes from
+other speakers. Where p or b decides the meaning, 0.833 right. Where length decides, 0.546 by the aligned comparison,
+which stretches time and so removes what differs, and 0.775 with the duration reader: `Reader.read` compares the
+lengths of two stretches beside their aligned sound, and answers by length when length accounts for what was pointed
+at with at least two fewer mistakes. It compares lengths as heard, not against the speaker's own rate, which is why
+it stops at 0.775.
 
 **Finding a taught syllable in a sentence.** Eight examples of a syllable from teaching speakers; a whole Italian
 sentence from another speaker is searched for it. The find is right when its middle lies inside an occurrence the
@@ -99,16 +112,28 @@ and a question 0.15:
 
 | Teaching | answer at once | always hear three speakers | `phonetics/act` |
 |---|---:|---:|---:|
-| all four syllables pointed at: share right | 0.907 | 0.971 | 0.974, with 0.6 further hearings an utterance |
-| the same, net of costs | 0.907 | 0.911 | 0.913 |
-| two opposite syllables pointed at, the other two later in the stream (consonant by vowel) | 0.500 | 0.500 | 0.786, with 4 questions a stream |
-| the same streams whole, net of costs | 0.738 | 0.689 | 0.762 |
+| all four syllables pointed at: share right | 0.909 | 0.970 | 0.972, with 0.6 further hearings an utterance |
+| the same, net of costs | 0.909 | 0.910 | 0.912 |
+| two opposite syllables pointed at, the other two later in the stream (consonant by vowel) | 0.500 | 0.500 | 0.812, with 4 questions a stream |
+| the same streams whole, net of costs | 0.738 | 0.688 | 0.776 |
 
 Hearing again cannot settle which distinction the teacher means; a question can, and the answer decides how later
 utterances are read. Limits: an open convention is noticed on about half of the fresh syllables when a consonant
 and a vowel distinction are crossed, and not when both sit in the consonant or both in the vowel, where asking then
-costs more than it gains (0.700 against 0.750 net); with all four syllables taught it still asks 1.5 needless
+costs more than it gains (0.701 against 0.750 net); with all four syllables taught it still asks 1.5 needless
 questions a stream.
+
+## What it covers
+
+| Family | Natural recordings | Standing |
+|---|---|---|
+| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.70 to 0.86 across speakers, under the 0.90 aimed at; conventions 0.82 to 0.99 |
+| consonant length | Italian | not told apart (0.55); followed as a convention 0.72 |
+| vowel length, nasal vowels | Swahili, French: named only | marks named on 22% and 40% of frames; telling apart untested |
+| aspiration, pitch and tone, stress and intonation | none heard by this listener | untested; each band is normalised over the stretch, and no tone or stress was taught |
+| clicks, ejectives | no aligned recordings were available | untested |
+
+No synthetic speech was used; the one distinction made by hand is the slowed recording above.
 
 ## Reproducing
 

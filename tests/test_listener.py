@@ -148,7 +148,7 @@ def test_the_path_of_an_alignment_accounts_for_its_distance() -> None:
     second = [rng.standard_normal((n, 8)).astype(np.float32) for n in (7, 4, 11)]
     first, second = ([t / np.linalg.norm(t, axis=1, keepdims=True) for t in side] for side in (first, second))
     apart, left, right, used = aligned(first, second)
-    whole, early, late = parted(first, second)
+    whole, early, late, pace = parted(first, second)
     for k, (a, b) in enumerate(zip(first, second)):
         steps = [(left[k, s], right[k, s]) for s in range(used.shape[1]) if used[k, s]]
         assert steps[0] == (len(a) - 1, len(b) - 1) and steps[-1] == (0, 0)
@@ -157,6 +157,17 @@ def test_the_path_of_an_alignment_accounts_for_its_distance() -> None:
         half = (len(steps) + 1) // 2
         assert np.mean(cost[:half]) == pytest.approx(late[k], abs=1e-5)
         assert np.mean(cost[half:]) == pytest.approx(early[k], abs=1e-5)
+        assert pace[k] == pytest.approx(abs(np.log(len(a) / len(b))), abs=1e-6)
+
+
+def test_a_distinction_of_length_alone_is_read_once_it_is_pointed_at() -> None:
+    rng = np.random.default_rng(4)
+    kind = crossed(rng)[0]
+    reader = Reader(2)
+    for k in range(8):
+        reader.teach(syllable(kind, 4 + k % 2, rng), 0)
+        reader.teach(syllable(kind, 8 + k % 2, rng), 1)
+    assert [reader.read([syllable(kind, frames, rng)]).choice for frames in (4, 5, 8, 9)] == [0, 0, 1, 1]
 
 
 def test_the_next_step_weighs_what_is_gained_against_what_it_costs() -> None:

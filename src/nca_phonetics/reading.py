@@ -1,8 +1,9 @@
 """Reading a fresh stretch of speech from a few stretches someone pointed at.
 
-Three readers share the pointing: one compares whole stretches, one the early half of each alignment and one the
-late half. The whole reader answers. When the two halves both account for what was taught and yet choose
-differently, two readings of the pointing still fit and the answer is marked open."""
+Four readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
+half, and one only how long the stretches last. The whole reader answers, unless another accounts for what was
+taught better by a clear margin. When the two halves both account for what was taught and yet choose differently,
+two readings of the pointing still fit and the answer is marked open."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ import numpy as np
 
 from .comparing import parted
 
-RIDGE, FIT = 0.1, 0.25
+RIDGE, FIT, CLEARLY, READERS = 0.1, 0.25, 2, 4
 
 
 @dataclass(frozen=True)
@@ -52,14 +53,14 @@ class Reader:
 
     def __init__(self, things: int) -> None:
         self.things, self.heard, self.points = things, [], []
-        self.among = np.zeros((3, 0, 0))
+        self.among = np.zeros((READERS, 0, 0))
 
     def teach(self, heard: np.ndarray, point: int) -> None:
         if not 0 <= point < self.things:
             raise ValueError("pointed at a thing outside the scene")
-        row = parted([heard] * len(self.heard), self.heard) if self.heard else np.zeros((3, 0))
+        row = parted([heard] * len(self.heard), self.heard) if self.heard else np.zeros((READERS, 0))
         count = len(self.heard)
-        grown = np.zeros((3, count + 1, count + 1))
+        grown = np.zeros((READERS, count + 1, count + 1))
         grown[:, :count, :count], grown[:, count, :count], grown[:, :count, count] = self.among, row, row
         self.among = grown
         self.heard.append(np.asarray(heard, dtype=np.float32))
@@ -74,7 +75,9 @@ class Reader:
         score, spared = fitted(*likeness(self.among, across), points, self.things)
         score = score.mean(1)
         chosen = score.argmax(1)
-        ranked = np.sort(score[0])
-        whole, early, late = (int(c) for c in chosen)
-        fit = (spared != points).mean(1) <= FIT
-        return Reading(whole, float(ranked[-1] - ranked[-2]), bool(fit[1] and fit[2] and early != late))
+        wrong = (spared != points).sum(1)
+        best = int(wrong.argmin())
+        answering = best if wrong[best] <= wrong[0] - CLEARLY else 0  # the whole reader, unless another fits clearly better
+        ranked = np.sort(score[answering])
+        fit = wrong <= FIT * len(points)
+        return Reading(int(chosen[answering]), float(ranked[-1] - ranked[-2]), bool(fit[1] and fit[2] and chosen[1] != chosen[2]))
