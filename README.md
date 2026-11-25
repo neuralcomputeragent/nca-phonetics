@@ -11,6 +11,7 @@ needs only NumPy and the core.
 | `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
 
+| `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
 | `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, and one or more hearings of a fresh utterance | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
 
@@ -81,6 +82,13 @@ convention / second convention:
 
 On raw frequency bands no set reaches 0.80 under both conventions. Consonant length fails here too: where ta
 against tːa decides, Italian probes are read 0.62 right.
+
+**Finding a taught syllable in a sentence.** Eight examples of a syllable from teaching speakers; a whole Italian
+sentence from another speaker is searched for it. The find is right when its middle lies inside an occurrence the
+corpus alignment marks. Six sets of four syllables, 240 searches each: 62.8% found (56.7 to 65.8% by set), against
+18.0% on raw frequency bands and 3.8% for a cut placed at random. In right finds the start is 10 to 20 ms and the
+end 15 to 35 ms from the mark (medians), and the stated spreads hold the marked start in 76 to 84% and the end in 62
+to 81% of them. Naming the marked stretch among the set's four syllables is right in 80.3%.
 
 **Answering, hearing again, asking.** `Reader.read` marks a reading open when a reader of the early half and a
 reader of the late half of the alignments both fit what was taught and choose differently. `phonetics/act` asks what

@@ -10,8 +10,8 @@ from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import (APART, HEARD, PAIR, POINTED, READING, SITUATION, STEP, WAVE, Reader, Reading, Situation, between,
-                           heard, sounding, unlikeness, warped)
+from nca_phonetics import (APART, HEARD, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, WAVE, Reader, Reading,
+                           Situation, between, find, heard, sounding, unlikeness, warped)
 from nca_phonetics.comparing import aligned, parted
 
 
@@ -178,3 +178,21 @@ def test_the_next_step_weighs_what_is_gained_against_what_it_costs() -> None:
 def test_rows_are_cut_by_the_time_of_their_centres() -> None:
     rows = np.arange(20, dtype=np.float32)[:, None]
     np.testing.assert_array_equal(between(rows, 0.03, 0.06)[:, 0], [2.0, 3.0, 4.0])  # centred at 12.5 ms, then every 10 ms
+
+
+def test_a_sound_is_found_where_it_was_put_in_a_longer_stretch() -> None:
+    rng = np.random.default_rng(4)
+    kinds = crossed(rng)
+    filler = rng.standard_normal((60, 8)).astype(np.float32)
+    filler /= np.linalg.norm(filler, axis=1, keepdims=True)
+    hidden = syllable(kinds[2], 6, rng)
+    longer = np.concatenate([filler[:25], hidden, filler[25:]])
+    examples = tuple(syllable(kinds[2], 5 + k % 3, rng) for k in range(6))
+    request = Request(PLACE.type(), ((SOUGHT.type(), (examples, longer)),), required=frozenset({0}))
+    place = through(kernel(), Workspace(), budget=4)(request).value
+    assert place == find((examples, longer))
+    assert 25 <= (place.first + place.last - 1) / 2 < 37  # the middle of what was found lies in what was hidden
+    assert place.starts[0] <= place.first <= place.starts[1] and place.ends[0] <= place.last <= place.ends[1]
+    assert place.starts[0] <= 27 and place.ends[1] >= 35  # the stated spreads come within two rows of its true edges
+    with pytest.raises(ValueError):
+        find(((), longer))
