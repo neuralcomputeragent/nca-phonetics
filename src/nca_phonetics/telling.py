@@ -13,16 +13,17 @@ from .comparing import warped
 # Ask while the chance of a right answer is under SURE, up to MOST tokens of each kind and of the fresh sound.
 SURE, MOST = 0.9, 3
 # How the chance of a right answer rises with the lead: 1 / (1 + exp(-(RISE * n + BASE) * lead)) for n tokens of one
-# kind and of the fresh sound together. Measured with the rows ``listen`` gives on Catalan and English speakers kept
-# out of fitting (the lead's slope was 10, 13, 18, 20 and 23 for n = 2 to 6); it belongs to those rows.
-RISE, BASE = 3.5, 3.0
+# kind and of the fresh sound together. Measured with the rows ``name-in`` gives on Catalan and English speakers kept
+# out of fitting (the lead's slope was 6.0, 8.3, 10.8, 12.5 and 14.0 for n = 2 to 6); it belongs to those rows. For
+# the rows ``listen`` gives it was 3.5 n + 3.
+RISE, BASE = 2.0, 2.4
 FIRST, SECOND, FRESH = 0, 1, 2
 
 
 @dataclass(frozen=True)
 class Tokens:
-    """Heard stretches of one kind and of another, both from one voice, and of a fresh sound from another voice that
-    is one of the two; and how many more of each may still be asked for."""
+    """Stretches of one kind and of another, both from one voice, and of a fresh sound from another voice that is one
+    of the two, each as ``name-in`` gives it; and how many more of each may still be asked for."""
 
     first: tuple[np.ndarray, ...]
     second: tuple[np.ndarray, ...]

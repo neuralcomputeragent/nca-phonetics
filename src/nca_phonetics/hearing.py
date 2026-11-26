@@ -160,3 +160,21 @@ def heard(waveform: Any) -> np.ndarray:
     256 numbers, each brought to the same length, so that the cosine of two rows is the mean of the two listeners'."""
     frames = bands(samples(waveform))
     return np.concatenate([_unit(_whole(frames)), _unit(_near(frames))], 1) / np.sqrt(np.float32(2.0))
+
+
+def _chances(scores: np.ndarray) -> np.ndarray:
+    """The root of each row's chances over the symbols scored: a row of unit length."""
+    chances = np.exp(scores - scores.max(1, keepdims=True))
+    return np.sqrt(chances / chances.sum(1, keepdims=True))
+
+
+def named(waveform: Any) -> np.ndarray:
+    """A waveform at 16 kHz to one unit-length row every 10 ms of what the two listeners take the sound to be: the
+    root of each one's chances over the phone symbols it was fitted to name (84 and 133), side by side. It keeps
+    what the listeners can name and drops the rest of the sound, which tells two phones apart across voices better
+    than the heard rows and teaches a new word worse."""
+    frames = bands(samples(waveform))
+    first, second = weights(), weights("near")
+    whole = np.maximum(np.maximum(_whole(frames), 0.0) @ first["names0"].T + first["names0_bias"], 0.0) @ first["names1"].T + first["names1_bias"]
+    near = _near(frames) @ second["names"].T + second["names_bias"]
+    return np.concatenate([_chances(whole), _chances(near)], 1) / np.sqrt(np.float32(2.0))

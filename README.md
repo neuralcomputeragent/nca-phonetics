@@ -18,18 +18,21 @@ needs only NumPy and the core.
 | `phonetics/understand` | `phonetics.taught-reader`: a `Reader` holding the stretches pointed at so far; `phonetics.heard-frames` | `phonetics.reading` |
 | `phonetics/meant` | `phonetics.reading`; a sequence of things of any one type, one for each thing a teacher pointed at | the thing chosen, of that type |
 | `phonetics/listen-in` | `phonetics.marked-waveform`: a waveform with the start and end, in seconds, of a stretch in it | `phonetics.heard-frames`: the rows of that stretch, heard within its whole utterance |
-| `phonetics/tell` | `phonetics.tokens-of-two-kinds`: heard stretches of a first kind, of a second kind and of a fresh sound, and how many more of each may be asked for | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
+| `phonetics/name-in` | `phonetics.marked-waveform` | `phonetics.named-frames`: for that stretch, one unit-length row every 10 ms of what the two listeners take the sound to be: the root of each one's chances over the phone symbols it was fitted to name (84 and 133), side by side |
+| `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, and how many more of each may be asked for | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
 turn a sound into whatever the taught word stands for, in the type that expert takes.
 
-`tell` asks before it answers. From one stretch of each it works out the chance that the nearer kind is the right
-one, 1 / (1 + exp(−(3.5 n + 3) · lead)) for n stretches of one kind and of the fresh sound together, and while that
-is under 0.9 and more may be asked for it requests, from inside its own request, a heard stretch for
-`phonetics.say-again` (which of the three, and how many it already has): the fresh sound first, then one of each
-kind, in turn, up to three of each. The kernel plans that request from whatever installed expert gives a
-`phonetics.marked-waveform` for it, and `listen-in`. The package names no such expert; a speaker, a recording or a
-memory of what was said may stand behind it.
+`tell` asks before it answers. It compares stretches as `name-in` gives them: the naming chances keep what the
+listeners can name and drop the rest of the sound, which tells two phones apart across voices better than the heard
+rows (and teaches a new word worse, so words keep the heard rows). From one stretch of each it works out the chance
+that the nearer kind is the right one, 1 / (1 + exp(−(2.0 n + 2.4) · lead)) for n stretches of one kind and of the
+fresh sound together, and while that is under 0.9 and more may be asked for it requests, from inside its own
+request, a named stretch for `phonetics.say-again` (which of the three, and how many it already has): the fresh
+sound first, then one of each kind, in turn, up to three of each. The kernel plans that request from whatever
+installed expert gives a `phonetics.marked-waveform` for it, and `name-in`. The package names no such expert; a
+speaker, a recording or a memory of what was said may stand behind it.
 
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
 `warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` and `stressed` compare the
@@ -100,32 +103,37 @@ manner, vowel quality, and their mean:
 
 | Speech | one stretch of each | asking | further stretches a trial | all five of each (12 further) |
 |---|---|---|---:|---|
-| Catalan, speakers kept out of the fit | 0.873 | 0.939 (0.942 0.929 0.971 0.913) | 1.58 | 0.958 |
-| English, speakers kept out of the fit | 0.783 | 0.889 (0.832 0.950 0.948 0.826) | 2.24 | 0.930 |
-| Spanish | 0.784 | 0.882 (0.845 0.888 0.898 0.895) | 2.77 | 0.922 (0.883 0.932 0.925 0.946) |
-| Italian | 0.817 | 0.913 (0.918 0.931 0.923 0.880) | 2.33 | 0.948 (0.962 0.964 0.948 0.918) |
-| English (LibriSpeech dev-clean) | 0.840 | 0.916 (0.890 0.964 0.963 0.848) | 1.83 | 0.946 (0.924 0.984 0.984 0.891) |
+| Catalan, speakers kept out of the fit | 0.887 | 0.944 (0.940 0.938 0.972 0.925) | 1.36 | 0.962 (0.959 0.946 0.992 0.953) |
+| English, speakers kept out of the fit | 0.801 | 0.899 (0.830 0.959 0.949 0.859) | 2.06 | 0.949 (0.919 0.989 0.983 0.903) |
+| Spanish | 0.809 | 0.904 (0.872 0.926 0.922 0.896) | 2.68 | 0.936 (0.903 0.943 0.953 0.946) |
+| Italian | 0.823 | 0.914 (0.912 0.938 0.913 0.892) | 2.45 | 0.948 (0.956 0.966 0.948 0.922) |
+| English (LibriSpeech dev-clean) | 0.852 | 0.925 (0.903 0.964 0.970 0.861) | 1.71 | 0.956 (0.945 0.986 0.987 0.904) |
 
-These are counts over 5,520 to 16,200 trials from stored frames. Answered from sound through the kernel in a fresh
-process, the first trials of each plan give the same answers as the stored frames, family by family (Catalan 895
-trials 0.863 to 0.939, English 863 trials 0.777 to 0.880, Spanish 428 and Italian 265 trials). Asking gains 7 to 11
-points for two to three stretches, about 4 points a stretch, and a third to a half of the trials ask nothing. Five of the twelve
-cells of the three corpora never fitted on are at 0.90, where one is with a single stretch of each; with all five of
-each, ten.
+These are counts over 5,520 to 16,200 trials from stored frames. Answered from sound through the kernel, each run
+alone in a fresh process, the first trials of each plan give Catalan 0.887 to 0.944 (493 trials), English 0.803 to
+0.917 (500), Spanish 0.781 to 0.885 (all 800 of its plan; one answer in 800 differs from the stored frames') and
+Italian 0.805 to 0.904 (490). Asking gains 6 to 10 points for 1.4 to 2.7 stretches, about 4 points a
+stretch, and two to three fifths of the trials ask nothing. Eight of the twelve cells of the three corpora never
+fitted on are at 0.90, where one is with a single stretch of each on the test above; with all five of each, all
+twelve. Compared by the heard rows instead, asking gives 0.882, 0.913 and 0.916 on those corpora, five cells of
+twelve.
 
 On speakers set aside before these listeners were fitted, with the two listeners refitted without them (240 s
-each; the shipped weights had heard them), asking reaches 0.90 in every family in French (0.943) and Belarusian
-(0.942), in three of four in Catalan (0.933; vowel quality 0.890), and in place and manner only in English (0.880)
-and German (0.870). One stretch of each from those speakers scores 0.77 to 0.84 on the test above.
+each; the shipped weights had heard them), asking reaches 0.90 in every family in Catalan (0.936 for 1.2 further
+stretches), French (0.954) and Belarusian (0.956), and in place and manner only in English (0.899) and German
+(0.880). One stretch of each from those speakers scores 0.79 to 0.85 on the test above by the naming chances and
+0.77 to 0.84 by the heard rows.
 
-What asking does not buy: with A, B and X all from one speaker and five stretches of each, Catalan s/z (0.83),
-o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is at 0.95 or above, so in
-those places the speakers do not keep apart what the corpus writes apart. Across two voices English a/o loses 13
-points and s/z 8 at five stretches of each: accents place those sounds differently.
+What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
+rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
+at 0.95 or above, so in those places the speakers do not keep apart what the corpus writes apart. Across two voices
+English a/o loses 13 points and s/z 8 at five stretches of each: accents place those sounds differently.
 
-Hearing a marked stretch in its utterance takes 39 ms; a request with one stretch of each 1.2 ms; with asking
-2 ms (Catalan) to 41 ms (English) in the median and about 300 ms at the 95th percentile, nearly all of it hearing
-the stretches asked for; 461 MB at peak.
+Naming a marked stretch within its utterance takes 26 to 32 ms in the median (39 to 53 ms at the 95th percentile);
+a request with one stretch of each 0.7 to 1.0 ms; with asking 1.4 ms (Catalan) to 77 ms (Spanish) in the median and
+190 to 220 ms at the 95th percentile, nearly all of it naming the stretches asked for. Peak memory is 323 MB with a
+working memory for each trial; one working memory kept over hundreds of trials holds every waveform it was given
+and grows by about 2 MB a trial.
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
@@ -325,7 +333,7 @@ the teacher pointed at decides the act. The vocabularies are the third ones of t
 
 | Family | Natural recordings | Standing |
 |---|---|---|
-| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.73 to 0.90 across speakers, eleven of twelve under the 0.90 aimed at (five of twelve at it when two to three further stretches are asked for); conventions 0.86 to 1.00 |
+| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.73 to 0.90 across speakers, eleven of twelve under the 0.90 aimed at (eight of twelve at it when two to three further stretches are asked for, all twelve with five of each); conventions 0.86 to 1.00 |
 | the same four across languages | 95 languages, hand-cut | 0.74 to 0.84 with X from another language |
 | consonant length | Italian; 95 languages | not told apart (0.58; 0.50 across languages); followed as a convention 0.70 |
 | vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.55, 0.57) |
