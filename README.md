@@ -111,8 +111,8 @@ manner, vowel quality, and their mean:
 
 These are counts over 5,520 to 16,200 trials from stored frames. Answered from sound through the kernel, each run
 alone in a fresh process, the first trials of each plan give Catalan 0.887 to 0.944 (493 trials), English 0.803 to
-0.917 (500), Spanish 0.781 to 0.885 (all 800 of its plan; one answer in 800 differs from the stored frames') and
-Italian 0.805 to 0.904 (490). Asking gains 6 to 10 points for 1.4 to 2.7 stretches, about 4 points a
+0.917 (500), Spanish 0.781 to 0.885 (all 800 of its plan; one answer in 800 differs from the stored frames'),
+Italian 0.805 to 0.904 (490) and LibriSpeech 0.856 to 0.900 (318); on the same trials they equal the stored frames'. Asking gains 6 to 10 points for 1.4 to 2.7 stretches, about 4 points a
 stretch, and two to three fifths of the trials ask nothing. Eight of the twelve cells of the three corpora never
 fitted on are at 0.90, where one is with a single stretch of each on the test above; with all five of each, all
 twelve. Compared by the heard rows instead, asking gives 0.882, 0.913 and 0.916 on those corpora, five cells of
@@ -121,7 +121,8 @@ twelve.
 On speakers set aside before these listeners were fitted, with the two listeners refitted without them (240 s
 each; the shipped weights had heard them), asking reaches 0.90 in every family in Catalan (0.936 for 1.2 further
 stretches), French (0.954) and Belarusian (0.956), and in place and manner only in English (0.899) and German
-(0.880). One stretch of each from those speakers scores 0.79 to 0.85 on the test above by the naming chances and
+(0.880); answered from sound through the kernel with those weights, 242 to 384 trials a language agree with the
+stored frames. One stretch of each from those speakers scores 0.79 to 0.85 on the test above by the naming chances and
 0.77 to 0.84 by the heard rows.
 
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
