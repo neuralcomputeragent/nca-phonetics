@@ -9,7 +9,7 @@ needs only NumPy and the core.
 
 | Operation | Input | Result |
 |---|---|---|
-| `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 64 numbers every 10 ms |
+| `phonetics/listen` | `phonetics.waveform-16k`: finite mono samples at 16 kHz, between −1 and 1 | `phonetics.heard-frames`: one unit-length row of 320 numbers every 10 ms |
 | `phonetics/intone` | `phonetics.waveform-16k` | `phonetics.melody`: three numbers every 10 ms, in step with the heard rows: the pitch in octaves above the stretch's median, 1 where a pitch was found, and the loudness in bels below the loudest frame |
 | `phonetics/compare` | `phonetics.heard-pair`: two heard stretches | `phonetics.unlikeness`: mean cosine distance along the best alignment, 0 for alike |
 | `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
@@ -22,17 +22,29 @@ pitch and the loudness of many pairs. `Reader.teach` and `Reader.read` take a st
 
 ## The listener
 
-Forty log-mel bands every 10 ms (25 ms window), normalised over the stretch given, pass through two convolutions, a
-two-layer recurrent pass in both directions, and a 64-unit layer, which is what `listen` returns. It was fitted to
-name the phone of every frame in 22.8 hours of phone-aligned Common Voice speech in Catalan, English, Swahili,
-Kinyarwanda, Bashkir and French (84 symbols, 6,000 updates). On speakers of those languages kept out of the fit it
-names 75.6% of frames. The names are not part of this package; only the 64-unit layer is.
+Two listeners hear forty log-mel bands every 10 ms (25 ms window), normalised over the stretch given, and `listen`
+returns what both keep, side by side: each part is brought to unit length and the row is divided by √2, so the cosine
+of two rows is the mean of the two listeners' cosines.
+
+- The first sweeps the whole stretch: two convolutions, a two-layer recurrent pass in both directions, and a 64-unit
+  layer. It was fitted to name the phone of every frame in 22.8 hours of phone-aligned Common Voice speech in
+  Catalan, English, Swahili, Kinyarwanda, Bashkir and French (84 symbols, 6,000 updates, an hour on a laptop). On
+  speakers of those languages kept out of the fit it names 75.6% of frames.
+- The second looks 180 ms to either side of a frame: five convolutions of five frames, the taps 1, 2, 4, 1 and 1
+  frames apart, and a 256-unit layer. It was fitted the same way to 201.5 hours from 3,380 speakers (the same speech
+  and 179 hours more in Bashkir, Belarusian, Catalan, German, English, French and Kinyarwanda; 133 symbols, 20,261
+  updates, four minutes on one rented graphics card).
+
+The names are not part of this package; only the two layers are. Alone, the second listener tells phones apart
+better (0.781, 0.784 and 0.827 on the three tests below, mean of four families, against 0.736, 0.728 and 0.789 for
+the first) and the first reads words better; side by side they keep both (0.781, 0.777, 0.830). Five seconds of
+sound take 41 ms, 5 ms of it the second listener.
 
 Hear a sound in its context. Every band is normalised over the stretch given to `listen`, so a steady sound heard
 alone is the same in every frame and is erased: two made vowels heard alone are told apart at chance, and inside a
-short carrier at 0.92. Hear the utterance and cut the stretch from its rows with `between`.
+short carrier at 0.96. Hear the utterance and cut the stretch from its rows with `between`.
 
-Read by its names in the International Phonetic Alphabet, as each corpus writes them, the fitted network names 71.5%
+Read by its names in the International Phonetic Alphabet, as each corpus writes them, the first listener's network names 71.5%
 of speech frames in Catalan, 68.1% in Swahili and 56.3% in English for speakers kept out of the fit, and 44.0% in
 Spanish and 41.8% in Italian, which it never heard (45.0% in Italian with length marks set aside). Marks are named
 worse than letters: the long-vowel mark on 22% of its frames in Swahili, the nasal mark on 40% in French.
@@ -46,14 +58,16 @@ phone pairs of a family, 2,000 triplets a direction; chance is 0.50.
 
 | Family | Spanish | Italian | English (LibriSpeech dev-clean) |
 |---|---:|---:|---:|
-| voicing | 0.750 | 0.696 | 0.734 |
-| place | 0.726 | 0.729 | 0.799 |
-| manner | 0.716 | 0.750 | 0.863 |
-| vowel quality | 0.751 | 0.737 | 0.760 |
-| consonant length | | 0.554 | |
+| voicing | 0.781 | 0.731 | 0.770 |
+| place | 0.784 | 0.789 | 0.861 |
+| manner | 0.769 | 0.802 | 0.900 |
+| vowel quality | 0.791 | 0.786 | 0.788 |
+| consonant length | | 0.575 | |
 | frequency bands alone, mean of the first four | 0.604 | 0.622 | 0.664 |
+| the first listener alone (version 0.6), mean of the first four | 0.736 | 0.728 | 0.789 |
 
-No family reaches 0.90. Consonant length is not heard: the Italian score is no better than the frequency bands give.
+Manner in LibriSpeech reaches 0.90; no other family does. Consonant length is not heard: the Italian score is
+hardly better than the frequency bands give (0.558).
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
@@ -61,29 +75,29 @@ of them from another language; neighbouring sounds are free. Mean over base soun
 
 | Family | this listener | frequency bands | duration alone |
 |---|---:|---:|---:|
-| voicing | 0.767 | 0.683 | 0.528 |
-| place | 0.705 | 0.539 | 0.516 |
-| manner | 0.804 | 0.677 | 0.520 |
-| vowel quality | 0.706 | 0.579 | 0.511 |
-| vowel length (a, aː) | 0.510 | 0.472 | 0.586 |
-| consonant length (t, tː) | 0.496 | 0.480 | 0.698 |
-| aspiration (t, tʰ) | 0.532 | 0.493 | 0.490 |
-| nasality (a, ã) | 0.541 | 0.507 | 0.504 |
-| ejectives (k, kʼ; four base sounds, two or three languages each) | 0.519 | 0.482 | 0.524 |
-| implosives (b, ɓ) | 0.503 | 0.506 | 0.475 |
+| voicing | 0.792 | 0.683 | 0.528 |
+| place | 0.749 | 0.539 | 0.516 |
+| manner | 0.839 | 0.677 | 0.520 |
+| vowel quality | 0.743 | 0.579 | 0.511 |
+| vowel length (a, aː) | 0.509 | 0.472 | 0.586 |
+| consonant length (t, tː) | 0.503 | 0.480 | 0.698 |
+| aspiration (t, tʰ) | 0.567 | 0.493 | 0.490 |
+| nasality (a, ã) | 0.549 | 0.507 | 0.504 |
+| ejectives (k, kʼ; four base sounds, two or three languages each) | 0.573 | 0.482 | 0.524 |
+| implosives (b, ɓ) | 0.506 | 0.506 | 0.475 |
 
-The listener tells which phone it is in languages it never met, and nothing that its six source languages do not
-write as a different phone: length, aspiration, nasality and glottalic release are at chance.
+The listener tells which phone it is in languages it never met, and little that its source languages do not write
+as a different phone: length and implosives are at chance, aspiration, nasality and ejectives a few points above it.
 
 **Tone.** Mandarin syllables read alone by six voices (Tone Perfect), four tones. A and B are one syllable in two
 tones from one voice, X the same syllable in one of them from another voice; tone pairs with at least 100 triplets:
 
 | Compared by | mean | tone 1 / 3 | 1 / 4 | 2 / 4 |
 |---|---:|---:|---:|---:|
-| the heard frames | 0.635 | 0.531 | 0.636 | 0.736 |
+| the heard frames | 0.711 | 0.586 | 0.692 | 0.854 |
 | frequency bands | 0.752 | 0.906 | 0.622 | 0.729 |
 | melody (`sung`) | 0.810 | 0.609 | 0.866 | 0.955 |
-| all three, each saying how much nearer X is, added | 0.882 | 0.805 | 0.892 | 0.948 |
+| all three, each saying how much nearer X is, added | 0.881 | 0.773 | 0.899 | 0.972 |
 
 Melody fails where the low tone goes creaky and the pitch is lost; the spectrum hears the creak. Taught as a
 convention through `Reader`, fourteen sets of four syllables crossing a consonant with a tone (cai1, sai1, cai4,
@@ -91,35 +105,35 @@ sai4), three voices teaching one example a syllable each and the other voices pr
 
 | Reader given | the consonant decides | the tone decides | sets at 0.80 under both |
 |---|---:|---:|---:|
-| heard frames only | 0.917 | 0.752 | 5 of 14 |
-| heard frames and melody | 0.916 | 0.916 | 13 of 14 |
+| heard frames only | 0.937 | 0.830 | 7 of 14 |
+| heard frames and melody | 0.937 | 0.930 | 12 of 14 |
 
 From 32 labelled clips (24 seconds) of three voices, the same reader names the IPA tone letter of the other three
-voices' syllables at 0.919 with melody (˥ 0.999, ˧˥ 0.942, ˨˩˦ 0.798, ˥˩ 0.939) and at 0.396 from the frames alone.
+voices' syllables at 0.919 with melody (˥ 0.999, ˧˥ 0.942, ˨˩˦ 0.798, ˥˩ 0.939) and at 0.469 from the frames alone.
 
 **Stress.** English two-syllable words cut from LibriSpeech, stressed on the first or the second syllable; sixteen
 words of each pattern from 40 speakers are pointed at and 226 words from 33 other speakers are read, twenty draws.
-The reader given frames only is right in 0.619, with pitch 0.612, with pitch and loudness 0.653. Where a whole
+The reader given frames only is right in 0.677, with pitch 0.677, with pitch and loudness 0.697. Where a whole
 word is loud or high says little about which of its syllables is stressed; stress is not mastered.
 
 **Intonation.** Catalan sentences ending in a question mark against statements, 309 of each from 237 speakers, the
-last second of each; sixteen of each kind pointed at, other speakers' sentences read. The reader is right in 0.500
-from frames and 0.564 with melody; one number alone, the pitch of the last 100 ms against the 300 ms before, in
-0.659. The melody carries the difference and the reader does not yet look at the end; intonation is not mastered.
+last second of each; sixteen of each kind pointed at, other speakers' sentences read, eight draws. The reader is
+right in 0.499 from frames and 0.558 with melody; one number alone, the pitch of the last 100 ms against the 300 ms
+before, in 0.675. The melody carries the difference and the reader does not yet look at the end; intonation is not mastered.
 
 **One property at a time.** Twelve made voices (a harmonic source through formants, differing in pitch, tract
 length, tilt and rate), each token in a carrier said by its own voice; A and B from one voice, X from another:
 
 | Contrast made | heard frames | frequency bands | the measurement meant for it |
 |---|---:|---:|---|
-| vowel quality (five formant patterns) | 0.920 | 0.953 | |
-| voicing (a hiss with or without a voice bar) | 0.905 | 1.000 | |
+| vowel quality (five formant patterns) | 0.963 | 0.953 | |
+| voicing (a hiss with or without a voice bar) | 0.940 | 1.000 | |
 | place (a hiss at 3 or 5.5 kHz) | 1.000 | 1.000 | |
 | manner (a stop against a fricative) | 1.000 | 1.000 | |
-| aspiration (20 or 80 ms of breath) | 0.907 | 0.822 | |
-| length (80 or 160 ms) | 0.705 | 0.368 | duration 0.972 |
-| pitch direction (a third of an octave) | 0.537 | 0.775 | pitch 0.990 |
-| stress (6 dB on the first or second vowel) | 0.823 | 0.953 | loudness 1.000 |
+| aspiration (20 or 80 ms of breath) | 0.980 | 0.833 | |
+| length (80 or 160 ms) | 0.932 | 0.343 | duration 0.990 |
+| pitch direction (a third of an octave) | 0.588 | 0.748 | pitch 0.992 |
+| stress (6 dB on the first or second vowel) | 0.847 | 0.942 | loudness 1.000 |
 
 Made voices differ in ways a spectrum can undo, so the bands do as well here; on natural speech they do not.
 
@@ -132,17 +146,20 @@ sixteen teaching orders:
 | Reader | Welsh | Ukrainian |
 |---|---:|---:|
 | control | 26.0 | 13.5 |
-| this listener alone | 37.5 | 16.0 |
-| control with this listener added | 17.0 | 8.5 |
+| this listener alone | 21.0 | 10.0 |
+| control with this listener added | 15.5 | 9.0 |
+| the first listener alone (version 0.6) | 37.5 | 16.0 |
+| control with the first listener added (version 0.6) | 17.0 | 8.5 |
 
-Adding the listener saves 35% of the examples in Welsh and 37% in Ukrainian (95% intervals over teaching orders:
-24 to 46% and 24 to 47%). Alone it is a worse reader of words than the control. The two vocabularies were answered
-once, after the way of adding the listener had been chosen on four other vocabularies. The cuts between words come
+Adding the listener saves 40% of the examples in Welsh and 33% in Ukrainian, and alone it now needs fewer examples
+than the control, which the first listener did not. Each arrangement was answered once on these two vocabularies,
+after it had been chosen on three other vocabularies. The cuts between words come
 from the corpus, and in Ukrainian most teaching orders already end at one example a word, the smallest count tried.
 
 Heard through the kernel in a fresh process, a clip of about 0.4 s takes 6 ms (9 ms at the 95th percentile) and a
-whole utterance 0.004 s a second of speech, two fresh processes return identical frames, and the process peaks at
-372 MB with the core loaded.
+whole utterance 0.009 s a second of speech, and two fresh processes return identical frames. The word test peaks at
+520 to 630 MB with the core loaded (372 MB when rows were 64 numbers wide): it keeps every clip's rows, and they
+are five times as wide.
 
 **Following the convention that was taught.** Four syllables cross two distinctions, such as pa, ba, ta, da. The
 same recordings are taught twice: once with the first distinction deciding what is pointed at, once with the second.
@@ -152,20 +169,23 @@ convention / second convention:
 
 | Distinctions crossed | Spanish | Italian |
 |---|---|---|
-| voicing, place | 0.855 / 0.909 | 0.857 / 0.983 |
-| voicing, vowel | 0.861 / 0.991 | 0.873 / 0.988 |
-| place, vowel | 0.882 / 0.891 | 0.926 / 0.892 |
-| manner (t, s), vowel | 0.957 / 0.907 | 0.958 / 0.856 |
-| manner (n, l), vowel | 0.824 / 0.885 | 0.887 / 0.889 |
-| vowel height, backness | 0.873 / 0.928 | 0.884 / 0.966 |
+| voicing, place | 0.869 / 0.949 | 0.898 / 0.987 |
+| voicing, vowel | 0.875 / 0.996 | 0.921 / 0.989 |
+| place, vowel | 0.892 / 0.911 | 0.938 / 0.917 |
+| manner (t, s), vowel | 0.965 / 0.936 | 0.975 / 0.893 |
+| manner (n, l), vowel | 0.859 / 0.919 | 0.920 / 0.926 |
+| vowel height, backness | 0.882 / 0.942 | 0.896 / 0.969 |
 
-On raw frequency bands no set reaches 0.80 under both conventions. Consonant length fails here too: where ta
+Averaged over the sets and both conventions, one example a syllable gives 0.824 in Spanish and 0.834 in Italian,
+two 0.873 and 0.887, four 0.900 and 0.916; ten of the twelve sets reach 0.80 under both conventions with one or two
+examples a syllable. On raw frequency bands no set reaches 0.80 under both conventions. Consonant length fails here too: where ta
 against tːa decides, Italian probes are read 0.62 right by the aligned comparison, and 0.72 once the reader may also
-go by how long each stretch lasted (below).
+go by how long each stretch lasted (below; both measured with the first listener's rows, and 0.70 for the second
+figure with both listeners').
 
 **A distinction made by hand.** Italian pa and ba, each rendered as recorded and slowed to 0.6 of its speed with
 pitch kept, so that length differs and nothing else does. Eight examples of each of the four kinds, probes from
-other speakers. Where p or b decides the meaning, 0.833 right. Where length decides, 0.546 by the aligned comparison,
+other speakers. Where p or b decides the meaning, 0.829 right. Where length decides, 0.546 by the aligned comparison,
 which stretches time and so removes what differs, and 0.775 with the duration reader: `Reader.read` compares the
 lengths of two stretches beside their aligned sound, and answers by length when length accounts for what was pointed
 at with at least two fewer mistakes. It compares lengths as heard, not against the speaker's own rate, which is why
@@ -174,15 +194,17 @@ it stops at 0.775.
 Hearing a difference better makes its use quicker to learn. Eight ways of hearing the same Spanish, from raw
 bands to four fitted listeners, ranked by how well they tell two phones apart across speakers (0.604 to 0.768),
 follow a taught convention in the same order: rank correlation 1.000 at one example a syllable and 0.857 at four,
-with a point of telling apart worth about 1.1 points of convention followed. This listener reaches 0.80 under both
-conventions in all six Spanish sets with two to eight examples a syllable; the bands in none.
+with a point of telling apart worth about 1.1 points of convention followed. The two listeners shipped here continue
+the line: 0.781 at telling apart, 0.824 of probes read as taught from one example a syllable, where the first
+listener alone gave 0.736 and 0.783. They reach 0.80 under both conventions in all six Spanish sets with one to four
+examples a syllable; the bands in none.
 
 **Finding a taught syllable in a sentence.** Eight examples of a syllable from teaching speakers; a whole Italian
 sentence from another speaker is searched for it. The find is right when its middle lies inside an occurrence the
-corpus alignment marks. Six sets of four syllables, 240 searches each: 62.8% found (56.7 to 65.8% by set), against
-18.0% on raw frequency bands and 3.8% for a cut placed at random. In right finds the start is 10 to 20 ms and the
-end 15 to 35 ms from the mark (medians), and the stated spreads hold the marked start in 76 to 84% and the end in 62
-to 81% of them. Naming the marked stretch among the set's four syllables is right in 80.3%.
+corpus alignment marks. Six sets of four syllables, 240 searches each: 71.7% found (65.4 to 76.7% by set), against
+18.0% on raw frequency bands and 4.0% for a cut placed at random. In right finds the start is 10 to 20 ms and the
+end 15 to 35 ms from the mark (medians), and the stated spreads hold the marked start in 77 to 90% and the end in 62
+to 81% of them. Naming the marked stretch among the set's four syllables is right in 85.0%.
 
 **Answering, hearing again, asking.** `Reader.read` marks a reading open when a reader of the early half and a
 reader of the late half of the alignments both fit what was taught and choose differently. `phonetics/act` asks what
@@ -193,30 +215,32 @@ and a question 0.15:
 
 | Teaching | answer at once | always hear three speakers | `phonetics/act` |
 |---|---:|---:|---:|
-| all four syllables pointed at: share right | 0.909 | 0.970 | 0.972, with 0.6 further hearings an utterance |
-| the same, net of costs | 0.909 | 0.910 | 0.912 |
-| two opposite syllables pointed at, the other two later in the stream (consonant by vowel) | 0.500 | 0.500 | 0.812, with 4 questions a stream |
-| the same streams whole, net of costs | 0.738 | 0.688 | 0.776 |
+| all four syllables pointed at: share right | 0.935 | 0.984 | 0.980, with 0.3 further hearings an utterance |
+| the same, net of costs | 0.935 | 0.924 | 0.918 |
+| two opposite syllables pointed at, the other two later in the stream (consonant by vowel) | 0.500 | 0.500 | 0.894, with 5 questions a stream |
+| the same streams whole, net of costs | 0.742 | 0.690 | 0.780 |
 
 Hearing again cannot settle which distinction the teacher means; a question can, and the answer decides how later
-utterances are read. Limits: an open convention is noticed on about half of the fresh syllables when a consonant
-and a vowel distinction are crossed, and not when both sit in the consonant or both in the vowel, where asking then
-costs more than it gains (0.701 against 0.750 net); with all four syllables taught it still asks 1.5 needless
-questions a stream.
+utterances are read. Limits: when all four syllables were taught, answering at once is now the best net of costs:
+the reader still marks one reading in twenty open and `phonetics/act` asks 1.8 needless questions a stream, which
+costs more than its further hearings gain. An open convention is noticed on about half of the fresh syllables when a
+consonant and a vowel distinction are crossed, and not when both sit in the consonant or both in the vowel, where
+asking costs more than it gains (0.679 against 0.742 net). The gains `phonetics/act` weighs were measured on Spanish
+with these rows.
 
 ## What it covers
 
 | Family | Natural recordings | Standing |
 |---|---|---|
-| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.70 to 0.86 across speakers, under the 0.90 aimed at; conventions 0.82 to 0.99 |
-| the same four across languages | 95 languages, hand-cut | 0.71 to 0.80 with X from another language |
-| consonant length | Italian; 95 languages | not told apart (0.55; 0.50 across languages); followed as a convention 0.72 |
-| vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.54, 0.53) |
-| ejectives, implosives | a few languages of the 95 | not told apart (0.52, 0.50), on few tokens |
-| pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.92 |
-| stress | English, 73 speakers | 0.65 as a convention over different words (chance 0.50) |
-| clicks, ejectives in running speech | Nǁng and Sanzhi Dargwa narratives, five or six speakers each | not told apart (0.52 to 0.65; frequency bands 0.49 to 0.70) |
-| intonation | Catalan questions and statements, 237 speakers | 0.56 as a convention, 0.66 by the final rise alone |
+| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.73 to 0.90 across speakers, eleven of twelve under the 0.90 aimed at; conventions 0.86 to 1.00 |
+| the same four across languages | 95 languages, hand-cut | 0.74 to 0.84 with X from another language |
+| consonant length | Italian; 95 languages | not told apart (0.58; 0.50 across languages); followed as a convention 0.70 |
+| vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.55, 0.57) |
+| ejectives, implosives | a few languages of the 95 | not told apart (0.57, 0.51), on few tokens |
+| pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.93 |
+| stress | English, 73 speakers | 0.70 as a convention over different words (chance 0.50) |
+| clicks, ejectives in running speech | Nǁng and Sanzhi Dargwa narratives, five or six speakers each | not told apart (0.56 to 0.72; frequency bands 0.51 to 0.70) |
+| intonation | Catalan questions and statements, 237 speakers | 0.56 as a convention, 0.68 by the final rise alone |
 
 On made voices with one property changed every contrast above is told apart at 0.90 or better by the measurement
 meant for it; natural speech is the harder and separate column. Tone in running speech is untested.

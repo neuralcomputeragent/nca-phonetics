@@ -100,15 +100,22 @@ def between(rows: np.ndarray, start: float, end: float) -> np.ndarray:
     return rows[(centre >= start) & (centre < end)]
 
 
+APART = (1, 2, 4, 1, 1)  # frames between the five taps of each of the near listener's convolutions
+
+
 @lru_cache
-def weights() -> dict[str, np.ndarray]:
-    with as_file(files(__package__).joinpath("listener.npz")) as path, np.load(path) as kept:
-        return {name: kept[name].astype(np.float32) for name in kept.files}
+def weights(name: str = "listener") -> dict[str, np.ndarray]:
+    """The arrays of one of the two listeners kept here: ``listener``, which sweeps over the whole stretch in both
+    directions, or ``near``, which looks 180 ms to either side of each frame."""
+    with as_file(files(__package__).joinpath(name + ".npz")) as path, np.load(path) as kept:
+        return {array: kept[array].astype(np.float32) for array in kept.files}
 
 
-def _convolved(frames: np.ndarray, weight: np.ndarray, bias: np.ndarray) -> np.ndarray:
-    """Five frames at a time to each unit, then a threshold at zero; the edges see silence."""
-    windows = np.lib.stride_tricks.sliding_window_view(np.pad(frames, ((2, 2), (0, 0))), 5, axis=0)
+def _convolved(frames: np.ndarray, weight: np.ndarray, bias: np.ndarray, apart: int = 1) -> np.ndarray:
+    """Five frames at a time, ``apart`` frames from one to the next, to each unit, then a threshold at zero; the edges
+    see silence."""
+    padded = np.pad(frames, ((2 * apart, 2 * apart), (0, 0)))
+    windows = np.stack([padded[tap * apart:tap * apart + len(frames)] for tap in range(5)], 2)
     return np.maximum(windows.reshape(len(frames), -1) @ weight.T + bias, 0.0)
 
 
@@ -126,13 +133,30 @@ def _swept(frames: np.ndarray, kept: dict[str, np.ndarray], name: str, backwards
     return out
 
 
-def heard(waveform: Any) -> np.ndarray:
-    """A waveform at 16 kHz to one unit-length row of 64 numbers every 10 ms."""
+def _unit(rows: np.ndarray) -> np.ndarray:
+    return rows / (np.linalg.norm(rows, axis=1, keepdims=True) + 1e-8)
+
+
+def _whole(frames: np.ndarray) -> np.ndarray:
+    """What the listener that sweeps over the whole stretch keeps: 64 numbers a frame."""
     kept = weights()
-    frames = bands(samples(waveform))
     for name in ("front0", "front1"):
         frames = _convolved(frames, kept[name], kept[name + "_bias"])
     for layer in ("along0", "along1"):
         frames = np.concatenate([_swept(frames, kept, layer + ".forth", False), _swept(frames, kept, layer + ".back", True)], 1)
-    rows = frames @ kept["neck"].T + kept["neck_bias"]
-    return rows / (np.linalg.norm(rows, axis=1, keepdims=True) + 1e-8)
+    return frames @ kept["neck"].T + kept["neck_bias"]
+
+
+def _near(frames: np.ndarray) -> np.ndarray:
+    """What the listener that looks 180 ms to either side of a frame keeps: 256 numbers a frame, none below zero."""
+    kept = weights("near")
+    for step, apart in enumerate(APART):
+        frames = _convolved(frames, kept[f"step{step}"], kept[f"step{step}_bias"], apart)
+    return np.maximum(frames @ kept["last"].T + kept["last_bias"], 0.0)
+
+
+def heard(waveform: Any) -> np.ndarray:
+    """A waveform at 16 kHz to one unit-length row of 320 numbers every 10 ms: what each of two listeners keeps, 64 and
+    256 numbers, each brought to the same length, so that the cosine of two rows is the mean of the two listeners'."""
+    frames = bands(samples(waveform))
+    return np.concatenate([_unit(_whole(frames)), _unit(_near(frames))], 1) / np.sqrt(np.float32(2.0))

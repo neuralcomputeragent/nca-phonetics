@@ -51,8 +51,9 @@ def test_listening_through_the_kernel_gives_a_unit_row_every_ten_milliseconds() 
     wave = voiced(0.5, 120.0)
     request = Request(HEARD.type(), ((WAVE.type(), wave),), required=frozenset({0}))
     rows = through(kernel(), Workspace(), budget=4)(request).value
-    assert rows.shape == (1 + (len(wave) - 400) // 160, 64)
+    assert rows.shape == (1 + (len(wave) - 400) // 160, 320)
     np.testing.assert_allclose(np.linalg.norm(rows, axis=1), 1.0, atol=1e-5)
+    np.testing.assert_allclose(np.linalg.norm(rows[:, :64], axis=1), np.sqrt(0.5), atol=1e-5)  # each listener weighs the same
     np.testing.assert_array_equal(rows, heard(wave))
 
 
@@ -88,7 +89,7 @@ def test_a_padded_clip_is_cut_to_its_sound() -> None:
 
 
 def test_a_sound_shorter_than_one_window_still_gives_a_row() -> None:
-    assert heard(voiced(0.01, 140.0)).shape == (1, 64)
+    assert heard(voiced(0.01, 140.0)).shape == (1, 320)
 
 
 @pytest.mark.parametrize("bad", [[], [np.nan, 0.0], [[0.0, 0.1]], [2.0, 0.0]])

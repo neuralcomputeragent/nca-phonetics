@@ -20,8 +20,8 @@ __all__ = ["ACT", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "MELO
            "sung", "unlikeness", "warped"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
-HEARD = Constructor("phonetics.heard-frames", "1", 0,
-                    "One unit-length row of 64 numbers every 10 ms: what the listener keeps of the sound.")
+HEARD = Constructor("phonetics.heard-frames", "2", 0,
+                    "One unit-length row of 320 numbers every 10 ms: what two listeners keep of the sound, side by side.")
 MELODY = Constructor("phonetics.melody", "1", 0,
                      "Three numbers every 10 ms, in step with the heard rows: the pitch of the voice in octaves above "
                      "the median of the stretch, 1 where a pitch was found, and the loudness in bels below the loudest "
@@ -97,4 +97,4 @@ class Find:
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, READING, SITUATION, STEP, SOUGHT, PLACE,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {}) for kind in (Listen, Intone, Compare, Read, Act, Find)))
-    return store.put(Composite("phonetics", "6", tuple(store.put(item) for item in items)))
+    return store.put(Composite("phonetics", "7", tuple(store.put(item) for item in items)))
