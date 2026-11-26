@@ -37,7 +37,8 @@ from nca.ladder import Rung
 from nca.memory import WorkingMemory
 from nca.objects import Constructor, Store
 from nca.packages import discover, install
-from nca.thinking import Askings, KernelAsking, Learning, Standing, Unsure, Worth, think, through
+from nca.asking import Askings, Learning, Standing, Unsure, Worth
+from nca.thinking import KernelAsking, think, through
 from nca.workspace import Workspace
 from tell_apart import Speakers, Waves, stands
 

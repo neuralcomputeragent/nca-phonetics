@@ -32,7 +32,7 @@ lead goes through a temperature the kernel's rungs fitted for the input's group,
 it rests on and how far apart the sounds are (a lead between distant sounds is worth about twice one between near
 sounds). Beside the answer stands one more hypothesis: asking again for the sound whose asking is worth most, with
 that worth as its chance, which is what the answer after it is expected to be worth, read from a record of askings,
-less the charge the request states (`nca.thinking.Askings`, `Worth`, `Unsure`). The frame takes the larger. So how sure is
+less the charge the request states (`nca.asking.Askings`, `Worth`, `Unsure`). The frame takes the larger. So how sure is
 sure enough, and whose sound to ask for, follow from the charge and the record, and a request that states a dearer
 charge asks less. The temperatures and the record are data of this package (`telling.npz`, made by `telling.fit`
 from trials in which every stretch was heard), fitted on Catalan and English speakers kept out of the listeners'
@@ -170,6 +170,24 @@ left only the speakers is paid 0.9090, one left only the person 0.9087, and one 
 right answer less the charge of each asking. With the person three times as dear the person is asked 0.003 times a
 trial. From sound through the kernel on reserved speakers the one asker is paid 0.9175 in Catalan (345 trials;
 0.9085 and 0.9075 for the two single askers) and 0.8934 in English (319 trials; 0.8614 and 0.8882).
+
+**How sure to be, learned where the teller is used.** The stated chance was fitted on two languages and is off in
+others by an amount no single request shows (Belarusian is 3 points too modest with one stretch, German 3 too
+sure). A run of requests shows it with nobody saying what was right: a right chance of the answer held does not
+move in the mean when a further stretch is heard, a too modest one rises and a too sure one falls. `Tell` handed
+the kernel's `Sureness` (`Tell(Sureness(SHRINK))`) follows that chance over the askings its own requests make and
+reads its chances through the power, nearest one, that those askings do not contradict by two standard errors; the
+installed teller is as it was. On stored trials, each corpus run through in order and its second half scored, the
+gap between stated chance and share right (ten bands, one stretch of each) goes from 3.64 points to 1.31 in
+Belarusian, 2.13 to 0.58 in French, 2.24 to 0.64 in LibriSpeech and 2.20 to 1.88 in Spanish, stays as it was in
+Italian, Catalan and English (1.51, 0.46, 1.36), and is 3.02 against 3.08 in German, whose drift is too slight to
+clear two standard errors before the end of its 9,000 trials. What is paid is within 0.05 points everywhere and
+0.3 higher in Belarusian for a quarter fewer stretches asked. It needs askings: a setting whose chance is 3 points
+off is mended from some 800 askings on, one that is 1 point off after thousands, and until then nothing changes.
+From sound, as kernel requests on the reserved speakers, that is what 800 trials a language show: German's power
+stays one over its 1,405 askings and Belarusian's leaves one only at about 1,000, so both are answered as by the
+installed teller to the digit; the mending itself has been seen on stored trials only. `SHRINK` (0.75) was chosen
+on the speakers kept for choosing in five languages.
 
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
@@ -398,8 +416,9 @@ meant for it; natural speech is the harder and separate column. Tone in running 
 
 ## Reproducing
 
-`evaluation/tell_apart.py plan.json audio-folder [seconds] [charges]` answers the asking trials through the installed
-package, at each charge given. `telling.fit` makes what `telling.npz` holds from trials in which every stretch was heard.
+`evaluation/tell_apart.py plan.json audio-folder [seconds] [charges] [kept.npz]` answers the asking trials through the
+installed package, at each charge given; with `kept.npz` by a teller that learns how sure to be, the chances it has
+followed read from and written to that file. `telling.fit` makes what `telling.npz` holds from trials in which every stretch was heard.
 `evaluation/ask_around.py learn record.npz collection.npz...` learns the record of askings for the speakers and a person on
 such trials and scores it, and `evaluation/ask_around.py run record.npz plan.json audio-folder [seconds]` answers a plan
 from sound with it. `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the

@@ -9,13 +9,14 @@ from typing import Any
 import numpy as np
 from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
+from nca.asking import Learning, Sureness
 
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
 from .hearing import between, heard, melody, named, sounding
 from .reading import Reader, Reading
-from .telling import Tokens, Told, tell, told
+from .telling import Tokens, Told, learner, tell, told
 
 __all__ = ["ACT", "AGAIN", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
            "MELODY", "NAMED", "NAME_IN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SITUATION", "SOUGHT",
@@ -161,12 +162,26 @@ class Tell:
     """Which of two kinds a fresh sound is, from stretches as ``name-in`` gives them. Whether to answer or to ask for
     a sound said again is settled by the kernel's thinking frame, at the charge for an asking the request states. An
     asking wants such a stretch from the kernel, so any installed expert that gives a marked waveform for
-    ``phonetics.say-again`` serves as the speaker."""
+    ``phonetics.say-again`` serves as the speaker.
+
+    As installed it decides by the record and the chances this package ships. A host that hands it a ``Sureness``
+    (``nca.asking``) has it learn, from the askings its requests make and with no word on what was right, how
+    sure to be where it is used: it then goes on from the shipped record for each charge it meets and states its
+    chances as so read."""
 
     manifest = TELL
 
+    def __init__(self, sure: Sureness | None = None) -> None:
+        self.sure = sure
+        self._learning: dict[float, Learning] = {}
+
     def invoke(self, tokens: Tokens) -> Generator[Request, np.ndarray, Told]:
-        return tell(tokens, AGAIN.type(), NAMED.type())
+        if self.sure is None:
+            return tell(tokens, AGAIN.type(), NAMED.type())
+        charge = float(tokens.charge)
+        if charge not in self._learning:
+            self._learning[charge] = learner(charge, self.sure)
+        return tell(tokens, AGAIN.type(), NAMED.type(), self._learning[charge])
 
 
 def contribute(store: Store) -> Ref:

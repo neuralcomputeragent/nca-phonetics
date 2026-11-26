@@ -1,5 +1,5 @@
 """Telling two sounds apart across two voices as one request to the kernel, with and without leave to ask again.
-args: plan.json audio-folder [seconds] [charges]
+args: plan.json audio-folder [seconds] [charges] [kept.npz]
 ``plan.json`` lists trials: a family and a pair of sounds, and for each of the kind the fresh sound is, of the other
 kind and of the fresh sound, several stretches as an utterance and its start and end in seconds; ``audio-folder``
 holds ``<utterance>.mp3``. For every trial the first stretch of each is named through the kernel within its whole
@@ -14,7 +14,12 @@ gaps weighted by their trials; the mean chance stated less the share right; and 
 alone on as many trials; all in points), for each charge;
 the time a request takes and the memory used. Stops taking up new trials after ``seconds`` (default 240); trials are
 taken a pair and direction in turn, so what is finished is even over them. Every trial has its own working memory,
-as its own conversation with the kernel would."""
+as its own conversation with the kernel would.
+
+With ``kept.npz`` the teller in the kernel is one that learns how sure to be from the askings its requests make
+(``Tell`` handed the kernel's ``Sureness`` with this package's shrink), with no word on what was right. The chances
+it has followed are read from that file where it exists and written to it at the end, so a plan too long for one run
+is answered in parts, each going on from the last; the power it has found is printed."""
 from __future__ import annotations
 
 import json
@@ -30,11 +35,12 @@ from nca.abi import Contract, Manifest, Request
 from nca.kernel import Kernel
 from nca.objects import Store
 from nca.packages import discover, install
+from nca.asking import Sureness
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import AGAIN, MARKED, NAMED, TOKENS, TOLD, Tokens
-from nca_phonetics.telling import CHARGE
+from nca_phonetics import AGAIN, MARKED, NAMED, TOKENS, TOLD, Tell, Tokens
+from nca_phonetics.telling import CHARGE, SHRINK
 
 FAMILIES = ("voicing", "place", "manner", "vowel")
 
@@ -91,12 +97,20 @@ def stands(right: list[bool], stated: list[float]) -> list[float]:
     return [round(100 * gaps(won), 2), round(100 * float(said.mean() - won.mean()), 2), round(100 * floor, 2)]
 
 
-def main(plan_path: Path, audio: Path, limit: float, charges: tuple[float, ...]) -> None:
+def main(plan_path: Path, audio: Path, limit: float, charges: tuple[float, ...], kept: Path | None = None) -> None:
     began = time.monotonic()
     plan = json.loads(plan_path.read_text())
     trials = plan["trials"]
     store, speakers = Store(), Speakers(Waves(audio))
-    kernel = Kernel([*install(store, discover(store).resolve("nca.phonetics")), speakers])
+    installed = install(store, discover(store).resolve("nca.phonetics"))
+    sure = None
+    if kept is not None:  # a teller that learns how sure to be takes the installed one's place
+        sure = Sureness(SHRINK)
+        if kept.exists():
+            with np.load(kept) as held:
+                sure.before, sure.after = held["before"].tolist(), held["after"].tolist()
+        installed = [module for module in installed if module.manifest.module_id != Tell.manifest.module_id] + [Tell(sure)]
+    kernel = Kernel([*installed, speakers])
     names = ["one of each", *(f"asking at {charge:g}" for charge in charges)]
     right = {name: defaultdict(list) for name in names}
     won, stated, took = ({name: [] for name in names} for _ in range(3))
@@ -154,6 +168,9 @@ def main(plan_path: Path, audio: Path, limit: float, charges: tuple[float, ...])
             report[name] |= {"further stretches a trial": round(float(np.mean(further[name])), 3),
                              "trials asking at all": round(float(np.mean(np.array(further[name]) > 0)), 3),
                              "seconds of further sound a trial": round(float(np.mean(sound[name])), 3)}
+    if sure is not None:
+        np.savez(kept, before=sure.before, after=sure.after)
+        report |= {"askings followed": len(sure.before), "power found": round(sure.power(), 3)}
     report |= {"milliseconds, median and 95th percentile": {name: [round(float(np.median(v) * 1e3), 1), round(float(np.percentile(v, 95) * 1e3), 1)]
                                                            for name, v in took.items()},
                "peak megabytes": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20),
@@ -163,4 +180,5 @@ def main(plan_path: Path, audio: Path, limit: float, charges: tuple[float, ...])
 
 if __name__ == "__main__":
     main(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]) if len(sys.argv) > 3 else 240.0,
-         tuple(float(charge) for charge in sys.argv[4].split(",")) if len(sys.argv) > 4 else (CHARGE,))
+         tuple(float(charge) for charge in sys.argv[4].split(",")) if len(sys.argv) > 4 else (CHARGE,),
+         Path(sys.argv[5]) if len(sys.argv) > 5 else None)

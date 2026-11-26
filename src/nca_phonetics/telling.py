@@ -2,14 +2,18 @@
 
 Whether to answer or ask, and whose sound to ask for, is settled by the kernel's thinking frame: the answer is a
 hypothesis with its calibrated chance, the asking worth most is another with its worth as its chance, and the frame
-takes the larger (``nca.thinking.Unsure``). The chance comes from the lead through temperatures the kernel's rungs
+takes the larger (``nca.asking.Unsure``). The chance comes from the lead through temperatures the kernel's rungs
 fitted for groups of inputs, and what an asking is worth from a record of askings; both were fitted on speakers kept
-out of the listeners' fitting and are data of this package (``telling.npz``), made by ``fit``."""
+out of the listeners' fitting and are data of this package (``telling.npz``), made by ``fit``.
+
+Where the telling is used the chance may be off: a language or a room it was not fitted in. A ``learner`` is the
+record as one that goes on learning from the askings made from it, and with it how sure to be, which the kernel's
+``Sureness`` reads from those askings with no word on what was right; ``tell`` given one states its chances so read."""
 from __future__ import annotations
 
 import math
 from collections.abc import Generator, Hashable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache, lru_cache
 from pathlib import Path
 
@@ -18,7 +22,8 @@ from nca.abi import Contract, Manifest, Request
 from nca.evidence.grouped import Grouped, fit_groups
 from nca.ladder import Rung
 from nca.memory import WorkingMemory
-from nca.thinking import Askings, Standing, Unsure, Worth, thinking
+from nca.asking import Askings, Learning, Standing, Sureness, Unsure, Worth
+from nca.thinking import thinking
 
 from .comparing import warped
 
@@ -27,6 +32,9 @@ FIRST, SECOND, FRESH = 0, 1, 2
 CHARGE = 0.02
 # The scorer's weights are exp(±SHARP · lead / 2); the fitted temperature of a group divides SHARP.
 SHARP = 10.0
+# The power the kernel finds from one's own askings lies too far from one where the chances after an asking are less
+# off than those before it; it is used to this exponent, chosen on speakers kept for choosing in five languages.
+SHRINK = 0.75
 
 
 @dataclass(frozen=True)
@@ -196,7 +204,8 @@ class Hearing:
     def standing(self) -> Standing:
         asking = {which: Request(self.heard, ((self.again, (which, len(self.kinds[which]))),), required=frozenset({0}))
                   for which in (FIRST, SECOND, FRESH) if self.more[which] > 0}
-        return Standing((self.answer.chance,), self.answer.heard, asking, (self.answer,))
+        first = self.answer.chance if self.answer.choice == FIRST else 1.0 - self.answer.chance
+        return Standing((first, 1.0 - first), self.answer.heard, asking)
 
     def take(self, asking: Hashable, answer: object) -> None:
         if answer is None:  # nobody said it again: that sound is not asked for any more
@@ -207,11 +216,21 @@ class Hearing:
         self.answer = told(*self.kinds)
 
 
-def tell(tokens: Tokens, again: str, heard: str) -> Generator[Request, np.ndarray, Told]:
+def learner(charge: float = CHARGE, sure: Sureness | None = None) -> Learning:
+    """The shipped record of askings as one that goes on learning from the askings made from it at ``charge``, and
+    how sure to be along with it (``sure``; left out, a fresh one with this package's shrink)."""
+    record = fitted()[1]
+    return Learning(Askings(record.bands, record.counts), charge, tries=0, every=200, sure=Sureness(SHRINK) if sure is None else sure)
+
+
+def tell(tokens: Tokens, again: str, heard: str, learning: Learning | None = None) -> Generator[Request, np.ndarray, Told]:
     """Answer from the tokens given, asking the kernel for a further one while that is worth more than answering: each
     asking wants a heard stretch (type ``heard``) from whose sound it is and how many of it were heard (type
-    ``again``)."""
+    ``again``). Given a ``learner``, its record and its reading of how sure to be decide in place of the shipped
+    record at the request's charge, and the chance stated is the one so read."""
     inquiry = Hearing(tokens, again, heard)
-    yield from thinking([Unsure(inquiry, worth(float(tokens.charge)))], WorkingMemory({}),
+    yield from thinking([Unsure(inquiry, worth(float(tokens.charge)) if learning is None else learning)], WorkingMemory({}),
                         rounds=sum(max(0, left) for left in tokens.more))
-    return inquiry.answer
+    if learning is None or learning.read is None:
+        return inquiry.answer
+    return replace(inquiry.answer, chance=float(learning.read(np.array(inquiry.answer.chance))))

@@ -7,11 +7,12 @@ from nca.abi import Contract, Manifest, Request
 from nca.kernel import Kernel
 from nca.objects import Store
 from nca.packages import discover, install
-from nca.thinking import Askings, through
+from nca.asking import Askings, Sureness
+from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import AGAIN, MARKED, TOKENS, TOLD, Tokens, Told, named, told
-from nca_phonetics.telling import FIRST, FRESH, SECOND, SHARP, Measured, fit, fitted, read, worth
+from nca_phonetics import AGAIN, MARKED, TOKENS, TOLD, Tell, Tokens, Told, named, told
+from nca_phonetics.telling import FIRST, FRESH, SECOND, SHARP, SHRINK, Measured, fit, fitted, read, worth
 
 
 def buzz(pitch: float, seed: int, seconds: float) -> np.ndarray:
@@ -46,9 +47,13 @@ class Speaker:
         return wave, 0.0, len(wave) / 16000.0
 
 
-def through_the_kernel(tokens: Tokens) -> tuple[Told, list[tuple[int, int]]]:
+def through_the_kernel(tokens: Tokens, teller: Tell | None = None) -> tuple[Told, list[tuple[int, int]]]:
+    """One request to a kernel holding the installed package and a speaker; ``teller`` takes the installed one's place."""
     store, speaker = Store(), Speaker()
-    kernel = Kernel([*install(store, discover(store).resolve("nca.phonetics")), speaker])
+    installed = install(store, discover(store).resolve("nca.phonetics"))
+    if teller is not None:
+        installed = [module for module in installed if module.manifest.module_id != Tell.manifest.module_id] + [teller]
+    kernel = Kernel([*installed, speaker])
     request = Request(TOLD.type(), ((TOKENS.type(), tokens),), required=frozenset({0}))
     return through(kernel, Workspace(), budget=16)(request).value, speaker.asked
 
@@ -124,3 +129,22 @@ def test_one_request_answers_at_once_when_sure_and_asks_the_speaker_when_not() -
     assert only_fresh.heard[:2] == (1, 1) and all(which == FRESH for which, _ in asked)
     with pytest.raises(ValueError):
         worth(1.5)
+
+
+def test_a_teller_handed_a_sureness_learns_from_its_own_askings_how_sure_to_be() -> None:
+    first, second = (named(said(FIRST, 0)),), (named(said(SECOND, 0)),)
+    murky = named((0.5 * said(FIRST, 9, 170.0) + 0.5 * said(SECOND, 9, 170.0)).astype(np.float32))
+    shipped, _ = through_the_kernel(Tokens(first, second, (murky,), (0, 0, 0)))
+    fresh = Sureness(SHRINK)
+    same, _ = through_the_kernel(Tokens(first, second, (murky,), (0, 0, 0)), Tell(fresh))
+    assert same == shipped  # nothing asked yet, nothing learned: it states what the shipped teller states
+    helped, asked = through_the_kernel(Tokens(first, second, (murky,), (2, 2, 2), charge=0.0), Tell(fresh))
+    assert asked and len(fresh.before) == len(asked)  # each asking served is kept: the chance of the answer held, before and after
+    modest = Sureness(SHRINK, errors=0.0)  # held against no error, so that six askings suffice
+    # a true chance of 0.75 that an asking takes to 0.95 two times in three and to 0.35 otherwise, stated with its
+    # odds to the power 0.625: too modest, and the stated chance of the answer held rises in the mean
+    for before, after in ((0.665, 0.863), (0.665, 0.863), (0.665, 0.404)) * 2:
+        modest.note(before, after)
+    assert modest.power() == pytest.approx(0.625, abs=0.02)
+    surer, _ = through_the_kernel(Tokens(first, second, (murky,), (0, 0, 0)), Tell(modest))
+    assert surer.choice == shipped.choice and surer.chance > shipped.chance
