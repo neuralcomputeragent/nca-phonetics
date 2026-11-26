@@ -74,7 +74,9 @@ phone pairs of a family, 2,000 triplets a direction; chance is 0.50.
 | the first listener alone (version 0.6), mean of the first four | 0.736 | 0.728 | 0.789 |
 
 Manner in LibriSpeech reaches 0.90; no other family does. Consonant length is not heard: the Italian score is
-hardly better than the frequency bands give (0.558).
+hardly better than the frequency bands give (0.558). With X from the speaker who gave A and B the four families
+score 0.908, 0.860 and 0.904 in mean (0.84 to 0.94 by family): the change of voice costs 7 to 13 points, and is
+what keeps the score under 0.90.
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
