@@ -171,6 +171,12 @@ lengths of two stretches beside their aligned sound, and answers by length when 
 at with at least two fewer mistakes. It compares lengths as heard, not against the speaker's own rate, which is why
 it stops at 0.775.
 
+Hearing a difference better makes its use quicker to learn. Eight ways of hearing the same Spanish, from raw
+bands to four fitted listeners, ranked by how well they tell two phones apart across speakers (0.604 to 0.768),
+follow a taught convention in the same order: rank correlation 1.000 at one example a syllable and 0.857 at four,
+with a point of telling apart worth about 1.1 points of convention followed. This listener reaches 0.80 under both
+conventions in all six Spanish sets with two to eight examples a syllable; the bands in none.
+
 **Finding a taught syllable in a sentence.** Eight examples of a syllable from teaching speakers; a whole Italian
 sentence from another speaker is searched for it. The find is right when its middle lies inside an occurrence the
 corpus alignment marks. Six sets of four syllables, 240 searches each: 62.8% found (56.7 to 65.8% by set), against
