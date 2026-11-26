@@ -3,15 +3,16 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from nca.abi import Request
+from nca.abi import Request, seq_type
 from nca.kernel import Kernel
 from nca.objects import Store
 from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import (APART, HEARD, MELODY, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, WAVE, Reader,
-                           Reading, Situation, between, find, heard, melody, sounding, stressed, sung, unlikeness, warped)
+from nca_phonetics import (APART, HEARD, MELODY, PAIR, PLACE, POINTED, READING, SITUATION, SOUGHT, STEP, TAUGHT, WAVE,
+                           Reader, Reading, Situation, between, find, heard, melody, sounding, stressed, sung, unlikeness,
+                           warped)
 from nca_phonetics.comparing import aligned, parted
 
 
@@ -254,3 +255,18 @@ def test_a_distinction_of_melody_alone_is_read_once_it_is_pointed_at() -> None:
     assert reader.read([fresh], [melody(gliding(195.0, 130.0, 0.3))]).choice == 1
     request = Request(READING.type(), ((POINTED.type(), (reader, (fresh,), (melody(gliding(195.0, 130.0, 0.3)),))),), required=frozenset({0}))
     assert through(kernel(), Workspace(), budget=4)(request).value.choice == 1
+
+
+def test_the_kernel_plans_from_a_waveform_to_what_a_taught_word_stands_for() -> None:
+    reader = Reader(2)
+    for point, pitch in enumerate((110.0, 220.0)):
+        for seed in range(2):
+            reader.teach(heard(voiced(0.3, pitch, seed)), point)
+    things = ("the first thing", "the second thing")
+    fresh = voiced(0.3, 220.0, seed=7)
+    request = Request("made.thing", ((WAVE.type(), fresh), (TAUGHT.type(), reader), (seq_type("made.thing"), things)),
+                      required=frozenset({0, 1, 2}))
+    assert through(kernel(), Workspace(), budget=6)(request).value == things[reader.read([heard(fresh)]).choice]
+    reading = through(kernel(), Workspace(), budget=6)(Request(READING.type(), ((WAVE.type(), fresh), (TAUGHT.type(), reader)),
+                                                               required=frozenset({0, 1}))).value
+    assert reading == reader.read([heard(fresh)])

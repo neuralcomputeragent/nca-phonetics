@@ -15,6 +15,11 @@ needs only NumPy and the core.
 | `phonetics/find` | `phonetics.examples-and-longer-stretch`: heard examples of one sound, and a longer heard stretch | `phonetics.found-place`: the rows that hold the sound, its unlikeness to the nearest example, and the spread of its start and end over the examples that agree |
 | `phonetics/read` | `phonetics.pointed-and-fresh`: a `Reader` holding the stretches pointed at so far, one or more hearings of a fresh utterance, and optionally the melody of each hearing | `phonetics.reading`: the thing chosen, its margin over the runner-up, and whether two readings still fit |
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
+| `phonetics/understand` | `phonetics.taught-reader`: a `Reader` holding the stretches pointed at so far; `phonetics.heard-frames` | `phonetics.reading` |
+| `phonetics/meant` | `phonetics.reading`; a sequence of things of any one type, one for each thing a teacher pointed at | the thing chosen, of that type |
+
+The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
+turn a sound into whatever the taught word stands for, in the type that expert takes.
 
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
 `warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` and `stressed` compare the
@@ -228,6 +233,25 @@ consonant and a vowel distinction are crossed, and not when both sit in the cons
 asking costs more than it gains (0.679 against 0.742 net). The gains `phonetics/act` weighs were measured on Spanish
 with these rows.
 
+**From a spoken word to another expert's act.** Four words of an unheard language are taught as the four headings
+the orientation expert of the grid-navigation package takes (`relay.orient`: a panel seen and a heading to a
+stride). For every clip of those words from people the teaching never used, one request gives the waveform, the
+taught reader, the four headings and a panel, and wants a stride. From the manifests alone the kernel plans
+`phonetics/listen`, `phonetics/understand`, `phonetics/meant`, `relay.orient`; both packages are installed from
+wheels in a fresh process and the script imports neither expert. Share of requests whose stride is the one the
+orientation expert gives for the true heading (chance 0.25; 320 clips, four teaching orders):
+
+| Pointed-at examples a word | Welsh | Ukrainian |
+|---|---:|---:|
+| 1 | 0.898 | 0.930 |
+| 2 | 0.920 | 0.968 |
+| 4 | 0.966 | 0.973 |
+| 8 | 0.978 | 0.986 |
+
+A request takes 13 ms (21 ms at the 95th percentile). Taught again from the same audio with the headings of two
+words exchanged, every one of 1,254 fresh utterances that had been acted on rightly gives the other stride: what
+the teacher pointed at decides the act. The vocabularies are the third ones of the word test above.
+
 ## What it covers
 
 | Family | Natural recordings | Standing |
@@ -249,5 +273,7 @@ meant for it; natural speech is the harder and separate column. Tone in running 
 
 `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
 counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
-folder hear` and then `folder act` run the streams of syllables. Each docstring names the files it reads. Both need
+folder hear` and then `folder act` run the streams of syllables, and `evaluation/act_through_another_expert.py folder
+deployment` the requests that end in the grid-navigation package's expert, which must be installed beside this one.
+Each docstring names the files it reads. All need
 `ffmpeg` to decode audio.
