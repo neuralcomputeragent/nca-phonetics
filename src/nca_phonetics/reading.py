@@ -2,8 +2,10 @@
 
 Six readers share the pointing: one compares whole stretches, one the early half of each alignment, one the late
 half, one only how long the stretches last, and two only their pitch and only their loudness where a melody is given. The whole reader
-answers, unless another accounts for what was taught better by a clear margin. When the two halves both account for what was taught and yet choose differently,
-two readings of the pointing still fit and the answer is marked open."""
+answers, unless another accounts for what was taught better by a clear margin. When the two halves both account for
+what was taught and yet choose differently, two readings of the pointing still fit and the answer is marked open.
+Stretches heard with no meaning given are read by what was pointed at and then count beside it under their own
+readings: more voices saying the same things, for no more of the teacher's effort."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -48,9 +50,9 @@ def fitted(pooled: np.ndarray, crossed: np.ndarray, points: np.ndarray, things: 
 
 
 class Reader:
-    """What has been pointed at so far: heard stretches, the melody of each where one was given, the thing each was
-    pointed at, and the distances among them, kept so that reading stays cheap. ``teach`` adds an example; ``read``
-    leaves the reader as it was."""
+    """What has been heard so far: stretches, the melody of each where one was given, the thing each was pointed
+    at (-1 where nobody said), and the distances among them, kept so that reading stays cheap. ``teach`` adds an
+    example, ``overhear`` a stretch nobody explained; ``read`` leaves the reader as it was."""
 
     def __init__(self, things: int) -> None:
         self.things, self.heard, self.tunes, self.points = things, [], [], []
@@ -59,6 +61,13 @@ class Reader:
     def teach(self, heard: np.ndarray, point: int, tune: np.ndarray | None = None) -> None:
         if not 0 <= point < self.things:
             raise ValueError("pointed at a thing outside the scene")
+        self._keep(heard, point, tune)
+
+    def overhear(self, heard: np.ndarray, tune: np.ndarray | None = None) -> None:
+        """A stretch of the same speech that nobody pointed at anything for."""
+        self._keep(heard, -1, tune)
+
+    def _keep(self, heard: np.ndarray, point: int, tune: np.ndarray | None) -> None:
         count = len(self.heard)
         row = parted([heard] * count, self.heard, [tune] * count, self.tunes) if count else np.zeros((READERS, 0))
         grown = np.zeros((READERS, count + 1, count + 1))
@@ -71,18 +80,26 @@ class Reader:
     def read(self, hearings: list[np.ndarray], tunes: list[np.ndarray | None] | None = None) -> Reading:
         """One fresh utterance, heard once or several times, with the melody of each hearing where pitch may matter;
         the hearings' scores are averaged."""
-        if len(set(self.points)) < 2:
+        every = np.array(self.points)
+        told = np.flatnonzero(every >= 0)
+        if len(set(every[told].tolist())) < 2:
             raise ValueError("nothing to choose between yet")
-        points = np.array(self.points)
+        points = every[told]
         count = len(self.heard)
         tunes = tunes if tunes is not None else [None] * len(hearings)
         across = np.stack([parted([h] * count, self.heard, [tune] * count, self.tunes) for h, tune in zip(hearings, tunes)], 1)
-        score, spared = fitted(*likeness(self.among, across), points, self.things)
+        among = self.among[:, told][:, :, told]
+        score, spared = fitted(*likeness(among, across[:, :, told]), points, self.things)
         score = score.mean(1)
         chosen = score.argmax(1)
         wrong = (spared != points).sum(1)
         best = int(wrong.argmin())
         answering = best if wrong[best] <= wrong[0] - CLEARLY else 0  # the whole reader, unless another fits clearly better
-        ranked = np.sort(score[answering])
         fit = wrong <= FIT * len(points)
-        return Reading(int(chosen[answering]), float(ranked[-1] - ranked[-2]), bool(fit[1] and fit[2] and chosen[1] != chosen[2]))
+        final = score[answering]
+        if len(told) < count:  # what nobody explained is read by what was pointed at, and then counts beside it
+            untold = np.flatnonzero(every < 0)
+            every[untold] = fitted(*likeness(among, self.among[:, untold][:, :, told]), points, self.things)[0][answering].argmax(1)
+            final = fitted(*likeness(self.among, across), every, self.things)[0][answering].mean(0)
+        ranked = np.sort(final)
+        return Reading(int(final.argmax()), float(ranked[-1] - ranked[-2]), bool(fit[1] and fit[2] and chosen[1] != chosen[2]))

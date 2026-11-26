@@ -24,6 +24,8 @@ turn a sound into whatever the taught word stands for, in the type that expert t
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
 `warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` and `stressed` compare the
 pitch and the loudness of many pairs. `Reader.teach` and `Reader.read` take a stretch's melody as an optional last argument.
+`Reader.overhear` keeps a stretch nobody pointed at anything for: at reading time it is read by what was pointed at
+and then counts beside it under its own reading.
 
 ## The listener
 
@@ -157,7 +159,21 @@ sixteen teaching orders:
 | control with the first listener added (version 0.6) | 17.0 | 8.5 |
 
 Adding the listener saves 40% of the examples in Welsh and 33% in Ukrainian, and alone it now needs fewer examples
-than the control, which the first listener did not. Each arrangement was answered once on these two vocabularies,
+than the control, which the first listener did not.
+
+A learner that also hears the rest of the teaching clips with no meaning given, reads each with what it knows so
+far and takes its own readings as if they had been pointed at, needs fewer pointed-at examples still, at no more
+of the teacher's effort:
+
+| Reader | Welsh: pointing only | also hearing the rest | Ukrainian: pointing only | also hearing the rest |
+|---|---:|---:|---:|---:|
+| control | 26.0 | 18.5 | 13.5 | 10.0 |
+| control with this listener added | 15.5 | 12.0 | 9.0 | 8.0 |
+
+In Ukrainian every one of the sixteen orders is then learned from one example a word, the smallest count tried, and
+in Welsh ten of sixteen. Against the control given the same hearing the listener saves 35% in Welsh and 20% in
+Ukrainian, where the count can fall no further; against the control as it was, 54% and 41%. The learner's own
+readings of the unexplained clips are right in 0.92 and 0.99. Each arrangement was answered once on these two vocabularies,
 after it had been chosen on three other vocabularies. The cuts between words come
 from the corpus, and in Ukrainian most teaching orders already end at one example a word, the smallest count tried.
 
@@ -244,11 +260,13 @@ orientation expert gives for the true heading (chance 0.25; 320 clips, four teac
 | Pointed-at examples a word | Welsh | Ukrainian |
 |---|---:|---:|
 | 1 | 0.898 | 0.930 |
+| 1, also overhearing fifteen unexplained clips a word | 0.922 | 0.963 |
 | 2 | 0.920 | 0.968 |
+| 2, also overhearing | 0.925 | 0.972 |
 | 4 | 0.966 | 0.973 |
 | 8 | 0.978 | 0.986 |
 
-A request takes 13 ms (21 ms at the 95th percentile). Taught again from the same audio with the headings of two
+A request takes 8 to 13 ms (21 ms at the 95th percentile), 17 ms with overhearing. Taught again from the same audio with the headings of two
 words exchanged, every one of 1,254 fresh utterances that had been acted on rightly gives the other stride: what
 the teacher pointed at decides the act. The vocabularies are the third ones of the word test above.
 

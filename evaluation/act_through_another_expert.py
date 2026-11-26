@@ -6,10 +6,11 @@ the grid-navigation package (``relay.orient``: a panel seen and a heading to a s
 script imports no expert and names that one only by its entry point and its three types. For every clip of those
 words from people the teaching never used, one request gives the waveform, the taught reader, the headings and a
 panel, wants a stride and requires every given to be used. It is right when it equals what the orientation expert
-gives for the true heading. Doses of one to eight pointed-at examples a word, several teaching orders; then the same
-audio taught with the headings of two words exchanged. Prints one JSON object: the route planned, the share right by
-dose, how often the exchanged teaching gives the other stride, the time a request takes and the memory used. Stops
-taking up new teachings after four minutes and says how many it finished."""
+gives for the true heading. Doses of one to eight pointed-at examples a word, several teaching orders; at one and two
+examples a word also with the reader overhearing the teaching speakers' other clips of those words, nothing pointed
+at; then the same audio taught with the headings of two words exchanged. Prints one JSON object: the route planned,
+the share right by dose, how often the exchanged teaching gives the other stride, the time a request takes and the
+memory used. Stops taking up new teachings after four minutes and says how many it finished."""
 from __future__ import annotations
 
 import json
@@ -31,7 +32,7 @@ from nca.workspace import Workspace
 from nca_phonetics import HEARD, TAUGHT, WAVE, Reader, sounding
 
 PARTNER, PANEL, HEADING, STRIDE = "nca.grid_navigation.orientation", "panel", "heading", "stride"
-DOSES, ORDERS, LIMIT = (1, 2, 4, 8), 4, 240.0
+DOSES, OVERHEARING, ORDERS, LIMIT = (1, 2, 4, 8), (1, 2), 4, 240.0
 
 
 def decoded(path: Path) -> np.ndarray:
@@ -74,7 +75,7 @@ def main(folder: Path, deployment: str) -> None:
     def due(clip: int, heading: int) -> bytes:
         return ask(Request(STRIDE, ((PANEL, panels[clip]), (HEADING, headings[heading])), required=frozenset({0, 1}))).value
 
-    def taught(order: list[int], group: list[str], dose: int, exchanged: bool = False) -> Reader:
+    def taught(order: list[int], group: list[str], dose: int, exchanged: bool = False, overhearing: bool = False) -> Reader:
         reader, given = Reader(4), dict.fromkeys(group, 0)
         for clip in order:
             word = rows[clip]["word"]
@@ -82,10 +83,21 @@ def main(folder: Path, deployment: str) -> None:
                 given[word] += 1
                 point = group.index(word)
                 reader.teach(hearing(clip), (1 - point if point < 2 else point) if exchanged else point)
+            elif word in given and overhearing:
+                reader.overhear(hearing(clip))
         return reader
 
+    def acted(reader: Reader, fresh: list[int], group: list[str], times: list[float]) -> list[bool]:
+        got = []
+        for clip in fresh:
+            start = time.perf_counter()
+            stride = ask(asked(reader, clip)).value
+            times.append(time.perf_counter() - start)
+            got.append(stride == due(clip, group.index(rows[clip]["word"])))
+        return got
+
     route, right, took, finished = None, {dose: [] for dose in DOSES}, [], 0
-    moved = []
+    more, slower, moved = {dose: [] for dose in OVERHEARING}, [], []
     for order in orders:
         for group in (words[:4], words[4:8]):
             if time.monotonic() - began > LIMIT:
@@ -94,13 +106,10 @@ def main(folder: Path, deployment: str) -> None:
             for dose in DOSES:
                 reader = taught(order, group, dose)
                 route = route or steps(kernel.plan(asked(reader, fresh[0])))
-                got = []
-                for clip in fresh:
-                    start = time.perf_counter()
-                    stride = ask(asked(reader, clip)).value
-                    took.append(time.perf_counter() - start)
-                    got.append(stride == due(clip, group.index(rows[clip]["word"])))
+                got = acted(reader, fresh, group, took)
                 right[dose].append(float(np.mean(got)))
+                if dose in OVERHEARING:
+                    more[dose].append(float(np.mean(acted(taught(order, group, dose, overhearing=True), fresh, group, slower))))
             other = taught(order, group, DOSES[-1], exchanged=True)  # the same audio, two words' headings exchanged
             for clip, was_right in zip(fresh, got):
                 point = group.index(rows[clip]["word"])
@@ -110,6 +119,10 @@ def main(folder: Path, deployment: str) -> None:
     print(json.dumps({"deployment": deployment, "route": route, "teachings finished": finished, "of": 2 * len(orders),
                       "right by examples a word": {dose: round(float(np.mean(v)), 4) for dose, v in right.items() if v},
                       "lowest and highest teaching": {dose: [min(v), max(v)] for dose, v in right.items() if v},
+                      "right, also overhearing": {dose: round(float(np.mean(v)), 4) for dose, v in more.items() if v},
+                      "lowest and highest, also overhearing": {dose: [min(v), max(v)] for dose, v in more.items() if v},
+                      "milliseconds a request, also overhearing": [round(float(np.median(slower) * 1e3), 1),
+                                                                   round(float(np.percentile(slower, 95) * 1e3), 1)],
                       "requests": len(took), "exchanged teaching gives the other stride": round(float(np.mean(moved)), 4),
                       "exchanged cases": len(moved),
                       "milliseconds a request": [round(float(np.median(took) * 1e3), 1), round(float(np.percentile(took, 95) * 1e3), 1)],

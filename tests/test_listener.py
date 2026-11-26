@@ -270,3 +270,28 @@ def test_the_kernel_plans_from_a_waveform_to_what_a_taught_word_stands_for() -> 
     reading = through(kernel(), Workspace(), budget=6)(Request(READING.type(), ((WAVE.type(), fresh), (TAUGHT.type(), reader)),
                                                                required=frozenset({0, 1}))).value
     assert reading == reader.read([heard(fresh)])
+
+
+def test_what_is_overheard_counts_beside_what_was_pointed_at() -> None:
+    rng = np.random.default_rng(11)
+    kinds = rng.standard_normal((2, 8))
+
+    def said(kind: int, noise: float) -> np.ndarray:
+        rows = np.tile(kinds[kind], (10, 1)) + noise * rng.standard_normal((10, 8))
+        return (rows / np.linalg.norm(rows, axis=1, keepdims=True)).astype(np.float32)
+
+    reader = Reader(2)
+    reader.overhear(said(0, 0.4))  # nothing can be read before two things have been pointed at
+    with pytest.raises(ValueError):
+        reader.read([said(0, 0.4)])
+    for kind in (0, 1):
+        reader.teach(said(kind, 0.4), kind)
+    told = [reader.read([said(kind, 1.5)]) for kind in (0, 1) for _ in range(20)]
+    for kind in (0, 1) * 6:
+        reader.overhear(said(kind, 0.4))
+    before = (len(reader.heard), list(reader.points))
+    with_more = [reader.read([said(kind, 1.5)]) for kind in (0, 1) for _ in range(20)]
+    assert (len(reader.heard), list(reader.points)) == before  # reading leaves the reader as it was
+    truth = [kind for kind in (0, 1) for _ in range(20)]
+    right = [sum(got.choice == kind for got, kind in zip(readings, truth)) for readings in (told, with_more)]
+    assert right[1] >= right[0] and right[1] >= 36

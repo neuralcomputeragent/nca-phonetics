@@ -5,8 +5,10 @@ from, and blocks A and B of 160 from people the teaching never used), ``<deploym
 ``<deployment>-decisions.json`` (sixteen balanced teaching orders) and ``contrast/<deployment>-dist.npz`` (distances
 among the same clips under six other ways of hearing, the control). Every clip is heard by a request to the kernel.
 After every eighth pointed-at example a reader answers both blocks; the words are learned at the first count where
-both reach 85%. Prints, as one JSON object, the examples each reader needs, a digest of everything heard, the time
-a clip takes and the memory used."""
+both reach 85%. Each reader is run twice: by pointing only, and also hearing the rest of the teaching clips with no
+meaning given, reading each with what it knows so far and taking its own readings as if they had been pointed at.
+Prints, as one JSON object, the examples each reader needs, a digest of everything heard, the time a clip takes and
+the memory used."""
 from __future__ import annotations
 
 import hashlib
@@ -51,19 +53,28 @@ def likeness(views: list[tuple[np.ndarray, np.ndarray, float]]) -> tuple[np.ndar
     return pooled, crossed
 
 
+def scored(pooled: np.ndarray, given: list[int], said: np.ndarray, of: np.ndarray, words: int) -> np.ndarray:
+    """A ridge fit from likeness to the word each given clip stands for; the score of every word for the rows of ``of``."""
+    target = (said[:, None] == np.arange(words)[None, :]).astype(float)
+    prior = target.mean(0)
+    return of[:, given] @ np.linalg.solve(pooled[np.ix_(given, given)] + RIDGE * np.eye(len(given)), target - prior) + prior
+
+
 def needed(pooled: np.ndarray, crossed: np.ndarray, orders: list[list[int]], word: np.ndarray, truth: np.ndarray,
-           blocks: list[np.ndarray], words: int) -> list[int | None]:
+           blocks: list[np.ndarray], words: int, overhearing: bool = False) -> list[int | None]:
     """For each teaching order, the first count of examples at which a ridge fit from likeness to the word pointed at
-    answers every block at the pass mark; None where it never does."""
+    answers every block at the pass mark; None where it never does. With ``overhearing`` the clips of the pool not
+    pointed at yet are read by that fit and join it under their own readings before the blocks are answered."""
     out: list[int | None] = []
     for order in orders:
         out.append(None)
         for count in range(STEP, len(order) + 1, STEP):
-            taught = order[:count]
-            target = (word[taught][:, None] == np.arange(words)[None, :]).astype(float)
-            prior = target.mean(0)
-            fitted = np.linalg.solve(pooled[np.ix_(taught, taught)] + RIDGE * np.eye(count), target - prior)
-            score = crossed[:, taught] @ fitted + prior
+            taught, said = order[:count], word[order[:count]]
+            rest = order[count:]
+            if overhearing and rest:
+                said = np.concatenate([said, scored(pooled, taught, said, pooled[rest], words).argmax(1)])
+                taught = [*taught, *rest]
+            score = scored(pooled, taught, said, crossed, words)
             chosen = np.where((score == score.max(1, keepdims=True)).sum(1) == 1, score.argmax(1), -1)
             if all((chosen == truth)[block].mean() >= PASS for block in blocks):
                 out[-1] = count
@@ -105,11 +116,15 @@ def main(folder: Path, deployment: str) -> None:
                                                                  key=lambda r: r["seed"]) if len(r["bank"]) == len(teach)]
     readers = {"control": control, "listener": [(among, across, 1.0)], "control with listener": [*control, (among, across, WEIGHT)]}
     counts = {name: needed(*likeness(views), orders, word, truth, blocks, len(words)) for name, views in readers.items()}
+    hearing = {name: needed(*likeness(views), orders, word, truth, blocks, len(words), True) for name, views in readers.items()}
     never = len(teach) + STEP
     mean = {name: float(np.mean([c or never for c in got])) for name, got in counts.items()}
+    also = {name: float(np.mean([c or never for c in got])) for name, got in hearing.items()}
     digest = hashlib.sha256(b"".join(np.ascontiguousarray(s).tobytes() for s in seen)).hexdigest()
     print(json.dumps({"deployment": deployment, "needed": counts, "mean needed": mean,
-                      "saving": 1.0 - mean["control with listener"] / mean["control"], "heard": digest,
+                      "saving": 1.0 - mean["control with listener"] / mean["control"],
+                      "needed, also hearing the rest": hearing, "mean needed, also hearing the rest": also,
+                      "saving, both hearing the rest": 1.0 - also["control with listener"] / also["control"], "heard": digest,
                       "milliseconds a clip": [float(np.median(took) * 1e3), float(np.percentile(took, 95) * 1e3)],
                       "seconds heard": float(sum(len(s) for s in seen) / 100.0),
                       "peak megabytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2 ** 20}))
