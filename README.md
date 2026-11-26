@@ -159,6 +159,18 @@ charge it is right 0.9042 for 1.78 further stretches where the rule asked 2.06. 
 versions give the same answers. So few trials do not decide the stated chance: over ten bands it reads 1.6 to 5.2
 points where chance alone gives 1.7 to 2.6 on as many trials, which `evaluation/tell_apart.py` prints beside it.
 
+**One asker over the speakers and a person.** The frame that decides inside `tell` also decides for a host that
+holds the inquiry itself and may ask more than this package serves (`evaluation/ask_around.py`): a stretch said
+again, at 0.02, or a person who says which kind it is and is right 0.98 of the time, at 0.15, each a request to the
+kernel served by its own expert. The chance is this package's reading, joined with the person's verdict once given;
+the record of what each asking is worth is begun empty and learned from the askings the frame itself makes, with
+nobody saying what was right. On 6,800 stored trials of the choosing groups of Catalan and English the one asker is
+paid 0.9171 (right 0.956 of the time for 1.39 stretches and 0.10 questions to the person a trial), where an asker
+left only the speakers is paid 0.9090, one left only the person 0.9087, and one that may not ask 0.8554; paid is a
+right answer less the charge of each asking. With the person three times as dear the person is asked 0.003 times a
+trial. From sound through the kernel on reserved speakers the one asker is paid 0.9175 in Catalan (345 trials;
+0.9085 and 0.9075 for the two single askers) and 0.8934 in English (319 trials; 0.8614 and 0.8882).
+
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
 at 0.95 or above, so in those places the speakers do not keep apart what the corpus writes apart. Across two voices
@@ -388,7 +400,9 @@ meant for it; natural speech is the harder and separate column. Tone in running 
 
 `evaluation/tell_apart.py plan.json audio-folder [seconds] [charges]` answers the asking trials through the installed
 package, at each charge given. `telling.fit` makes what `telling.npz` holds from trials in which every stretch was heard.
-`evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
+`evaluation/ask_around.py learn record.npz collection.npz...` learns the record of askings for the speakers and a person on
+such trials and scores it, and `evaluation/ask_around.py run record.npz plan.json audio-folder [seconds]` answers a plan
+from sound with it. `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
 counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
 folder hear` and then `folder act` run the streams of syllables, and `evaluation/act_through_another_expert.py folder
 deployment` the requests that end in the grid-navigation package's expert, which must be installed beside this one.
