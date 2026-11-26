@@ -179,7 +179,7 @@ from the corpus, and in Ukrainian most teaching orders already end at one exampl
 
 Heard through the kernel in a fresh process, a clip of about 0.4 s takes 6 ms (9 ms at the 95th percentile) and a
 whole utterance 0.009 s a second of speech, and two fresh processes return identical frames. The word test peaks at
-520 to 630 MB with the core loaded (372 MB when rows were 64 numbers wide): it keeps every clip's rows, and they
+520 to 680 MB with the core loaded (372 MB when rows were 64 numbers wide): it keeps every clip's rows, and they
 are five times as wide.
 
 **Following the convention that was taught.** Four syllables cross two distinctions, such as pa, ba, ta, da. The
