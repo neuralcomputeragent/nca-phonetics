@@ -76,7 +76,11 @@ phone pairs of a family, 2,000 triplets a direction; chance is 0.50.
 Manner in LibriSpeech reaches 0.90; no other family does. Consonant length is not heard: the Italian score is
 hardly better than the frequency bands give (0.558). With X from the speaker who gave A and B the four families
 score 0.908, 0.860 and 0.904 in mean (0.84 to 0.94 by family): the change of voice costs 7 to 13 points, and is
-what keeps the score under 0.90.
+what keeps the score under 0.90. The test itself allows the bar: the first listener names 0.83 of the speech
+frames of speakers it was fitted on and 0.67 of a stranger's, and among fitted Catalan speakers it tells sounds apart
+across two voices at 0.89 to 0.94 in all four families by its naming chances (0.86 in mean among Catalan speakers
+kept out of the fit). In 20-second fits of a listener, leaving a language out costs its speakers a further 3.5 to
+5.6 points, and fitting on seven other languages in place of four does not buy that back.
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
