@@ -1,11 +1,13 @@
 """A listener for speech sounds: frames that keep a phone alike across speakers, how unlike two stretches are, how a
-fresh stretch reads given a few that someone pointed at, and what to do when the reading is unsure."""
+fresh stretch reads given a few that someone pointed at, what to do when the reading is unsure, and which of two
+sounds a fresh one is, asking to hear one again while unsure."""
 from __future__ import annotations
 
+from collections.abc import Generator
 from typing import Any
 
 import numpy as np
-from nca.abi import Contract, Manifest, seq_type
+from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 
 from .acting import Situation, choose
@@ -13,11 +15,13 @@ from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
 from .hearing import between, heard, melody, sounding
 from .reading import Reader, Reading
+from .telling import Tokens, Told, tell, told
 
-__all__ = ["ACT", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "MEANT", "MELODY", "PAIR", "PLACE", "POINTED",
-           "READ", "READING", "SITUATION", "SOUGHT", "STEP", "TAUGHT", "UNDERSTAND", "WAVE", "Act", "Compare", "Find", "Found",
-           "Intone", "Listen", "Meant", "Read", "Reader", "Reading", "Situation", "Understand", "between", "choose",
-           "contribute", "find", "heard", "melody", "sounding", "stressed", "sung", "unlikeness", "warped"]
+__all__ = ["ACT", "AGAIN", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY",
+           "PAIR", "PLACE", "POINTED", "READ", "READING", "SITUATION", "SOUGHT", "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD",
+           "UNDERSTAND", "WAVE", "Act", "Compare", "Find", "Found", "Intone", "Listen", "ListenIn", "Meant", "Read", "Reader",
+           "Reading", "Situation", "Tell", "Tokens", "Told", "Understand", "between", "choose", "contribute", "find", "heard",
+           "melody", "sounding", "stressed", "sung", "tell", "told", "unlikeness", "warped"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
 HEARD = Constructor("phonetics.heard-frames", "2", 0,
@@ -44,6 +48,16 @@ SOUGHT = Constructor("phonetics.examples-and-longer-stretch", "1", 0,
 PLACE = Constructor("phonetics.found-place", "1", 0,
                     "The rows that hold the sound, how unlike the nearest example they are, and the spread of the "
                     "start and of the end over the examples that agree on the place.")
+MARKED = Constructor("phonetics.marked-waveform", "1", 0,
+                     "A waveform at 16 kHz with the start and the end, in seconds, of the stretch that matters in it.")
+AGAIN = Constructor("phonetics.say-again", "1", 0,
+                    "Whose sound to hear once more and how many of it were heard: 0 or 1 for the two kinds one voice "
+                    "gave, 2 for the fresh sound of another voice.")
+TOKENS = Constructor("phonetics.tokens-of-two-kinds", "1", 0,
+                     "Heard stretches of one kind, of another kind and of a fresh sound that is one of the two, and "
+                     "how many more of each may be asked for.")
+TOLD = Constructor("phonetics.told-apart", "1", 0,
+                   "The kind chosen, how far ahead it is, the chance that it is right, and the tokens it rests on.")
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
 INTONE = Manifest("phonetics/intone", "1", Contract((WAVE.type(),), MELODY.type()))
 COMPARE = Manifest("phonetics/compare", "1", Contract((PAIR.type(),), APART.type()))
@@ -52,6 +66,8 @@ ACT = Manifest("phonetics/act", "1", Contract((SITUATION.type(),), STEP.type()))
 FIND = Manifest("phonetics/find", "1", Contract((SOUGHT.type(),), PLACE.type()))
 UNDERSTAND = Manifest("phonetics/understand", "1", Contract((TAUGHT.type(), HEARD.type()), READING.type()))
 MEANT = Manifest("phonetics/meant", "1", Contract((READING.type(), seq_type("?thing")), "?thing"))
+LISTEN_IN = Manifest("phonetics/listen-in", "1", Contract((MARKED.type(),), HEARD.type()))
+TELL = Manifest("phonetics/tell", "1", Contract((TOKENS.type(),), TOLD.type()))
 
 
 class Listen:
@@ -116,8 +132,28 @@ class Meant:
         return things[reading.choice]
 
 
+class ListenIn:
+    """The rows of a marked stretch, heard within the whole waveform it lies in."""
+
+    manifest = LISTEN_IN
+
+    def invoke(self, marked: tuple[Any, float, float]) -> np.ndarray:
+        waveform, start, end = marked
+        return between(heard(waveform), start, end)
+
+
+class Tell:
+    """Which of two kinds a fresh sound is. While unsure it asks the kernel to hear a sound again, so any installed
+    expert that gives a marked waveform for ``phonetics.say-again`` serves as the speaker."""
+
+    manifest = TELL
+
+    def invoke(self, tokens: Tokens) -> Generator[Request, np.ndarray, Told]:
+        return tell(tokens, AGAIN.type(), HEARD.type())
+
+
 def contribute(store: Store) -> Ref:
-    items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE,
-             *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
-               for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant)))
-    return store.put(Composite("phonetics", "8", tuple(store.put(item) for item in items)))
+    items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, MARKED, AGAIN, TOKENS,
+             TOLD, *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
+                     for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, Tell)))
+    return store.put(Composite("phonetics", "9", tuple(store.put(item) for item in items)))

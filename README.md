@@ -17,9 +17,19 @@ needs only NumPy and the core.
 | `phonetics/act` | `phonetics.situation`: a reading, the hearings and utterances left, and what a hearing and a question cost | `phonetics.next-step`: `answer`, `hear again` or `ask` |
 | `phonetics/understand` | `phonetics.taught-reader`: a `Reader` holding the stretches pointed at so far; `phonetics.heard-frames` | `phonetics.reading` |
 | `phonetics/meant` | `phonetics.reading`; a sequence of things of any one type, one for each thing a teacher pointed at | the thing chosen, of that type |
+| `phonetics/listen-in` | `phonetics.marked-waveform`: a waveform with the start and end, in seconds, of a stretch in it | `phonetics.heard-frames`: the rows of that stretch, heard within its whole utterance |
+| `phonetics/tell` | `phonetics.tokens-of-two-kinds`: heard stretches of a first kind, of a second kind and of a fresh sound, and how many more of each may be asked for | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
 turn a sound into whatever the taught word stands for, in the type that expert takes.
+
+`tell` asks before it answers. From one stretch of each it works out the chance that the nearer kind is the right
+one, 1 / (1 + exp(−(3.5 n + 3) · lead)) for n stretches of one kind and of the fresh sound together, and while that
+is under 0.9 and more may be asked for it requests, from inside its own request, a heard stretch for
+`phonetics.say-again` (which of the three, and how many it already has): the fresh sound first, then one of each
+kind, in turn, up to three of each. The kernel plans that request from whatever installed expert gives a
+`phonetics.marked-waveform` for it, and `listen-in`. The package names no such expert; a speaker, a recording or a
+memory of what was said may stand behind it.
 
 `sounding` cuts a clip padded with silence to the stretch that holds sound, `between` cuts heard rows by time, and
 `warped` compares many pairs at once and gives what `phonetics/compare` gives for each, and `sung` and `stressed` compare the
@@ -81,6 +91,41 @@ frames of speakers it was fitted on and 0.67 of a stranger's, and among fitted C
 across two voices at 0.89 to 0.94 in all four families by its naming chances (0.86 in mean among Catalan speakers
 kept out of the fit). In 20-second fits of a listener, leaving a language out costs its speakers a further 3.5 to
 5.6 points, and fitting on seven other languages in place of four does not buy that back.
+
+**Telling apart when the speakers may be asked again.** The same question as one request for `phonetics.told-apart`,
+with an expert installed beside the package that answers `phonetics.say-again` from the two speakers' other tokens
+of the same sound before the same following phone (`evaluation/tell_apart.py`). Trials are drawn where both
+speakers have five such tokens; every stretch asked for counts as one unit of the speakers' effort. Voicing, place,
+manner, vowel quality, and their mean:
+
+| Speech | one stretch of each | asking | further stretches a trial | all five of each (12 further) |
+|---|---|---|---:|---|
+| Catalan, speakers kept out of the fit | 0.873 | 0.939 (0.942 0.929 0.971 0.913) | 1.58 | 0.958 |
+| English, speakers kept out of the fit | 0.783 | 0.889 (0.832 0.950 0.948 0.826) | 2.24 | 0.930 |
+| Spanish | 0.784 | 0.882 (0.845 0.888 0.898 0.895) | 2.77 | 0.922 (0.883 0.932 0.925 0.946) |
+| Italian | 0.817 | 0.913 (0.918 0.931 0.923 0.880) | 2.33 | 0.948 (0.962 0.964 0.948 0.918) |
+| English (LibriSpeech dev-clean) | 0.840 | 0.916 (0.890 0.964 0.963 0.848) | 1.83 | 0.946 (0.924 0.984 0.984 0.891) |
+
+These are counts over 5,520 to 16,200 trials from stored frames. Answered from sound through the kernel in a fresh
+process, the first trials of each plan give the same answers as the stored frames, family by family (Catalan 895
+trials 0.863 to 0.939, English 863 trials 0.777 to 0.880, Spanish 428 and Italian 265 trials). Asking gains 7 to 11
+points for two to three stretches, about 4 points a stretch, and a third to a half of the trials ask nothing. Five of the twelve
+cells of the three corpora never fitted on are at 0.90, where one is with a single stretch of each; with all five of
+each, ten.
+
+On speakers set aside before these listeners were fitted, with the two listeners refitted without them (240 s
+each; the shipped weights had heard them), asking reaches 0.90 in every family in French (0.943) and Belarusian
+(0.942), in three of four in Catalan (0.933; vowel quality 0.890), and in place and manner only in English (0.880)
+and German (0.870). One stretch of each from those speakers scores 0.77 to 0.84 on the test above.
+
+What asking does not buy: with A, B and X all from one speaker and five stretches of each, Catalan s/z (0.83),
+o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is at 0.95 or above, so in
+those places the speakers do not keep apart what the corpus writes apart. Across two voices English a/o loses 13
+points and s/z 8 at five stretches of each: accents place those sounds differently.
+
+Hearing a marked stretch in its utterance takes 39 ms; a request with one stretch of each 1.2 ms; with asking
+2 ms (Catalan) to 41 ms (English) in the median and about 300 ms at the 95th percentile, nearly all of it hearing
+the stretches asked for; 461 MB at peak.
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
@@ -280,7 +325,7 @@ the teacher pointed at decides the act. The vocabularies are the third ones of t
 
 | Family | Natural recordings | Standing |
 |---|---|---|
-| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.73 to 0.90 across speakers, eleven of twelve under the 0.90 aimed at; conventions 0.86 to 1.00 |
+| voicing, place, manner, vowel quality | Spanish, Italian, English: told apart across speakers; taught conventions followed | 0.73 to 0.90 across speakers, eleven of twelve under the 0.90 aimed at (five of twelve at it when two to three further stretches are asked for); conventions 0.86 to 1.00 |
 | the same four across languages | 95 languages, hand-cut | 0.74 to 0.84 with X from another language |
 | consonant length | Italian; 95 languages | not told apart (0.58; 0.50 across languages); followed as a convention 0.70 |
 | vowel length, nasality, aspiration | 95 languages | not told apart (0.51, 0.55, 0.57) |
@@ -295,6 +340,7 @@ meant for it; natural speech is the harder and separate column. Tone in running 
 
 ## Reproducing
 
+`evaluation/tell_apart.py plan.json audio-folder` answers the asking trials through the installed package.
 `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
 counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
 folder hear` and then `folder act` run the streams of syllables, and `evaluation/act_through_another_expert.py folder
