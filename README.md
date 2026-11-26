@@ -184,10 +184,12 @@ Italian, Catalan and English (1.51, 0.46, 1.36), and is 3.02 against 3.08 in Ger
 clear two standard errors before the end of its 9,000 trials. What is paid is within 0.05 points everywhere and
 0.3 higher in Belarusian for a quarter fewer stretches asked. It needs askings: a setting whose chance is 3 points
 off is mended from some 800 askings on, one that is 1 point off after thousands, and until then nothing changes.
-From sound, as kernel requests on the reserved speakers, that is what 800 trials a language show: German's power
-stays one over its 1,405 askings and Belarusian's leaves one only at about 1,000, so both are answered as by the
-installed teller to the digit; the mending itself has been seen on stored trials only. `SHRINK` (0.75) was chosen
-on the speakers kept for choosing in five languages.
+From sound, as kernel requests, that is what the plans show: over 800 trials of the reserved speakers German's
+power stays one for its 1,405 askings and Belarusian's leaves one only at about 1,000, so both are answered as by
+the installed teller to the digit; over LibriSpeech's 318 trials, 3 points too modest with one stretch, the power
+is 0.86 after 588 askings, the same answers are right, and the gap with one stretch goes from 2.97 to 2.64. The
+size of the mending is established on stored trials only. `SHRINK` (0.75) was chosen on the speakers kept for
+choosing in five languages.
 
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
