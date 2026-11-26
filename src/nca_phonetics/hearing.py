@@ -119,7 +119,7 @@ def _swept(frames: np.ndarray, kept: dict[str, np.ndarray], name: str, backwards
     state, out = np.zeros(wide, np.float32), np.empty((len(frames), wide), np.float32)
     for t in range(len(frames) - 1, -1, -1) if backwards else range(len(frames)):
         own = recur @ state + bias
-        gates = 1.0 / (1.0 + np.exp(-(given[t, :2 * wide] + own[:2 * wide])))
+        gates = 1.0 / (1.0 + np.exp(np.minimum(-(given[t, :2 * wide] + own[:2 * wide]), 80.0)))  # a shut gate, without overflow
         fresh = np.tanh(given[t, 2 * wide:] + gates[:wide] * own[2 * wide:])
         state = (1.0 - gates[wide:]) * fresh + gates[wide:] * state
         out[t] = state

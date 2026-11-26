@@ -28,6 +28,10 @@ name the phone of every frame in 22.8 hours of phone-aligned Common Voice speech
 Kinyarwanda, Bashkir and French (84 symbols, 6,000 updates). On speakers of those languages kept out of the fit it
 names 75.6% of frames. The names are not part of this package; only the 64-unit layer is.
 
+Hear a sound in its context. Every band is normalised over the stretch given to `listen`, so a steady sound heard
+alone is the same in every frame and is erased: two made vowels heard alone are told apart at chance, and inside a
+short carrier at 0.92. Hear the utterance and cut the stretch from its rows with `between`.
+
 Read by its names in the International Phonetic Alphabet, as each corpus writes them, the fitted network names 71.5%
 of speech frames in Catalan, 68.1% in Swahili and 56.3% in English for speakers kept out of the fit, and 44.0% in
 Spanish and 41.8% in Italian, which it never heard (45.0% in Italian with length marks set aside). Marks are named
@@ -90,10 +94,34 @@ sai4), three voices teaching one example a syllable each and the other voices pr
 | heard frames only | 0.917 | 0.752 | 5 of 14 |
 | heard frames and melody | 0.916 | 0.916 | 13 of 14 |
 
+From 32 labelled clips (24 seconds) of three voices, the same reader names the IPA tone letter of the other three
+voices' syllables at 0.919 with melody (˥ 0.999, ˧˥ 0.942, ˨˩˦ 0.798, ˥˩ 0.939) and at 0.396 from the frames alone.
+
 **Stress.** English two-syllable words cut from LibriSpeech, stressed on the first or the second syllable; sixteen
 words of each pattern from 40 speakers are pointed at and 226 words from 33 other speakers are read, twenty draws.
 The reader given frames only is right in 0.619, with pitch 0.612, with pitch and loudness 0.653. Where a whole
 word is loud or high says little about which of its syllables is stressed; stress is not mastered.
+
+**Intonation.** Catalan sentences ending in a question mark against statements, 309 of each from 237 speakers, the
+last second of each; sixteen of each kind pointed at, other speakers' sentences read. The reader is right in 0.500
+from frames and 0.564 with melody; one number alone, the pitch of the last 100 ms against the 300 ms before, in
+0.659. The melody carries the difference and the reader does not yet look at the end; intonation is not mastered.
+
+**One property at a time.** Twelve made voices (a harmonic source through formants, differing in pitch, tract
+length, tilt and rate), each token in a carrier said by its own voice; A and B from one voice, X from another:
+
+| Contrast made | heard frames | frequency bands | the measurement meant for it |
+|---|---:|---:|---|
+| vowel quality (five formant patterns) | 0.920 | 0.953 | |
+| voicing (a hiss with or without a voice bar) | 0.905 | 1.000 | |
+| place (a hiss at 3 or 5.5 kHz) | 1.000 | 1.000 | |
+| manner (a stop against a fricative) | 1.000 | 1.000 | |
+| aspiration (20 or 80 ms of breath) | 0.907 | 0.822 | |
+| length (80 or 160 ms) | 0.705 | 0.368 | duration 0.972 |
+| pitch direction (a third of an octave) | 0.537 | 0.775 | pitch 0.990 |
+| stress (6 dB on the first or second vowel) | 0.823 | 0.953 | loudness 1.000 |
+
+Made voices differ in ways a spectrum can undo, so the bands do as well here; on natural speech they do not.
 
 **Learning words of an unheard language from fewer examples.** Eight Welsh and eight Ukrainian words; a teacher
 points at the meaning of one spoken example at a time; after every eighth example the learner answers two blocks of
@@ -182,10 +210,10 @@ questions a stream.
 | pitch and tone | Mandarin, six voices, syllables read alone | 0.81 by melody, 0.88 with the spectrum; as a convention 0.92 |
 | stress | English, 73 speakers | 0.65 as a convention over different words (chance 0.50) |
 | clicks, ejectives in running speech | Nǁng and Sanzhi Dargwa narratives, five or six speakers each | not told apart (0.52 to 0.65; frequency bands 0.49 to 0.70) |
-| intonation | none heard through this package | untested |
+| intonation | Catalan questions and statements, 237 speakers | 0.56 as a convention, 0.66 by the final rise alone |
 
-No synthetic speech was used; the one distinction made by hand is the slowed recording above. Tone in running
-speech is untested.
+On made voices with one property changed every contrast above is told apart at 0.90 or better by the measurement
+meant for it; natural speech is the harder and separate column. Tone in running speech is untested.
 
 ## Reproducing
 
