@@ -19,18 +19,25 @@ needs only NumPy and the core.
 | `phonetics/meant` | `phonetics.reading`; a sequence of things of any one type, one for each thing a teacher pointed at | the thing chosen, of that type |
 | `phonetics/listen-in` | `phonetics.marked-waveform`: a waveform with the start and end, in seconds, of a stretch in it | `phonetics.heard-frames`: the rows of that stretch, heard within its whole utterance |
 | `phonetics/name-in` | `phonetics.marked-waveform` | `phonetics.named-frames`: for that stretch, one unit-length row every 10 ms of what the two listeners take the sound to be: the root of each one's chances over the phone symbols it was fitted to name (84 and 133), side by side |
-| `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, and how many more of each may be asked for | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
+| `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, how many more of each may be asked for, and what an asking costs as a share of what a right answer is worth (0.02 unless stated) | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
 turn a sound into whatever the taught word stands for, in the type that expert takes.
 
-`tell` asks before it answers. It compares stretches as `name-in` gives them: the naming chances keep what the
-listeners can name and drop the rest of the sound, which tells two phones apart across voices better than the heard
-rows (and teaches a new word worse, so words keep the heard rows). From one stretch of each it works out the chance
-that the nearer kind is the right one, 1 / (1 + exp(−(2.0 n + 2.4) · lead)) for n stretches of one kind and of the
-fresh sound together, and while that is under 0.9 and more may be asked for it requests, from inside its own
-request, a named stretch for `phonetics.say-again` (which of the three, and how many it already has): the fresh
-sound first, then one of each kind, in turn, up to three of each. The kernel plans that request from whatever
+`tell` asks before it answers, and what decides is the kernel's thinking frame, not a rule of this package. It
+compares stretches as `name-in` gives them: the naming chances keep what the listeners can name and drop the rest of
+the sound, which tells two phones apart across voices better than the heard rows (and teaches a new word worse, so
+words keep the heard rows). The nearer kind is the answer, and its chance is read by the kernel's calibration: the
+lead goes through a temperature the kernel's rungs fitted for the input's group, which is how many stretches of each
+it rests on and how far apart the sounds are (a lead between distant sounds is worth about twice one between near
+sounds). Beside the answer stands one more hypothesis: asking again for the sound whose asking is worth most, with
+that worth as its chance, which is what the answer after it is expected to be worth, read from a record of askings,
+less the charge the request states (`nca.thinking.Askings`, `Worth`, `Unsure`). The frame takes the larger. So how sure is
+sure enough, and whose sound to ask for, follow from the charge and the record, and a request that states a dearer
+charge asks less. The temperatures and the record are data of this package (`telling.npz`, made by `telling.fit`
+from trials in which every stretch was heard), fitted on Catalan and English speakers kept out of the listeners'
+fitting. An asking is a request, from inside `tell`'s own, for a named stretch for `phonetics.say-again` (which of
+the three, and how many it already has). The kernel plans that request from whatever
 installed expert gives a `phonetics.marked-waveform` for it, and `name-in`. The package names no such expert; a
 speaker, a recording or a memory of what was said may stand behind it.
 
@@ -101,40 +108,70 @@ of the same sound before the same following phone (`evaluation/tell_apart.py`). 
 speakers have five such tokens; every stretch asked for counts as one unit of the speakers' effort. Voicing, place,
 manner, vowel quality, and their mean:
 
-| Speech | one stretch of each | asking | further stretches a trial | all five of each (12 further) |
+| Speech | one stretch of each | asking, at the default charge | further stretches a trial | all five of each (12 further) |
 |---|---|---|---:|---|
-| Catalan, speakers kept out of the fit | 0.887 | 0.944 (0.940 0.938 0.972 0.925) | 1.36 | 0.962 (0.959 0.946 0.992 0.953) |
-| English, speakers kept out of the fit | 0.801 | 0.899 (0.830 0.959 0.949 0.859) | 2.06 | 0.949 (0.919 0.989 0.983 0.903) |
-| Spanish | 0.809 | 0.904 (0.872 0.926 0.922 0.896) | 2.68 | 0.936 (0.903 0.943 0.953 0.946) |
-| Italian | 0.823 | 0.914 (0.912 0.938 0.913 0.892) | 2.45 | 0.948 (0.956 0.966 0.948 0.922) |
-| English (LibriSpeech dev-clean) | 0.852 | 0.925 (0.903 0.964 0.970 0.861) | 1.71 | 0.956 (0.945 0.986 0.987 0.904) |
+| Catalan, speakers kept out of the listeners' fit | 0.887 | 0.946 (0.944 0.941 0.972 0.928) | 1.25 | 0.962 (0.959 0.946 0.992 0.953) |
+| English, speakers kept out of the listeners' fit | 0.801 | 0.904 (0.852 0.955 0.957 0.853) | 1.85 | 0.949 (0.919 0.989 0.983 0.903) |
+| Spanish | 0.809 | 0.903 (0.865 0.926 0.921 0.899) | 2.19 | 0.936 (0.903 0.943 0.953 0.946) |
+| Italian | 0.823 | 0.912 (0.910 0.938 0.910 0.890) | 2.03 | 0.948 (0.956 0.966 0.948 0.922) |
+| English (LibriSpeech dev-clean) | 0.852 | 0.930 (0.912 0.969 0.975 0.862) | 1.85 | 0.956 (0.945 0.986 0.987 0.904) |
 
-These are counts over 5,520 to 16,200 trials from stored frames. Answered from sound through the kernel, each run
-alone in a fresh process, the first trials of each plan give Catalan 0.887 to 0.944 (493 trials), English 0.803 to
-0.917 (500), Spanish 0.781 to 0.885 (all 800 of its plan; one answer in 800 differs from the stored frames'),
-Italian 0.805 to 0.904 (490) and LibriSpeech 0.856 to 0.900 (318); on the same trials they equal the stored frames'. Asking gains 6 to 10 points for 1.4 to 2.7 stretches, about 4 points a
-stretch, and two to three fifths of the trials ask nothing. Eight of the twelve cells of the three corpora never
-fitted on are at 0.90, where one is with a single stretch of each on the test above; with all five of each, all
-twelve. Compared by the heard rows instead, asking gives 0.882, 0.913 and 0.916 on those corpora, five cells of
-twelve.
+These are counts over 5,520 to 16,200 trials from stored frames. The first two rows are the speakers the
+temperatures and the record of askings were fitted on; the other three never were. The default charge is 0.02: a
+question costs a fiftieth of what a right answer is worth. Asking gains 6 to 10 points for 1.3 to 2.2 stretches,
+and a third to a half of the trials ask nothing.
 
-On speakers set aside before these listeners were fitted, with the two listeners refitted without them (240 s
-each; the shipped weights had heard them), asking reaches 0.90 in every family in Catalan (0.936 for 1.2 further
-stretches), French (0.954) and Belarusian (0.956), and in place and manner only in English (0.899) and German
-(0.880); answered from sound through the kernel with those weights, 242 to 384 trials a language agree with the
-stored frames. One stretch of each from those speakers scores 0.79 to 0.85 on the test above by the naming chances and
-0.77 to 0.84 by the heard rows.
+**What the charge does.** The request states it, and nothing else changes. On the same counts, further stretches a
+trial and the share right at three charges, and how far the chance stated is from the share right at the default
+(the gaps of ten bands of stated chance, weighted by their trials; the mean stated less the share right):
+
+| Speech | charge 0.005 | charge 0.02 | charge 0.08 | stated chance at 0.02 |
+|---|---|---|---|---|
+| Spanish | 3.41, 0.908 | 2.19, 0.903 | 0.83, 0.875 | 1.8 points (−1.0) |
+| Italian | 3.20, 0.922 | 2.03, 0.912 | 0.74, 0.883 | 1.0 (−0.9) |
+| LibriSpeech | 3.05, 0.935 | 1.85, 0.930 | 0.64, 0.902 | 1.9 (−1.8) |
+| Catalan, speakers set aside | 1.93, 0.943 | 1.12, 0.938 | 0.34, 0.916 | 0.7 (+0.6) |
+| English, speakers set aside | 2.99, 0.910 | 1.85, 0.903 | 0.56, 0.866 | 1.2 (+0.9) |
+| French, speakers set aside | 2.27, 0.956 | 1.31, 0.951 | 0.36, 0.928 | 1.2 (−1.2) |
+| Belarusian, speakers set aside | 2.17, 0.962 | 1.21, 0.957 | 0.36, 0.933 | 2.4 (−2.4) |
+| German, speakers set aside | 2.99, 0.891 | 1.83, 0.881 | 0.56, 0.848 | 2.4 (+2.3) |
+
+The last five rows are speakers set aside before the listeners were fitted, heard with the two listeners refitted
+without them (240 s each; the shipped weights had heard them) and with temperatures and a record fitted for those
+listeners on the same Catalan and English trials. A dearer question is asked less and the answers are right less
+often, in every corpus and at every one of nine charges from 0 to 0.15; a question not asked costs 1.3 to 1.8
+points. With one stretch of each and no leave to ask, the stated chance is within 3 points of the share right in
+seven of the eight and 3.3 under it in Belarusian. What the record promises a trial is worth at its first place is
+within 2 points of what is paid in Spanish, Italian, LibriSpeech and Catalan, and off by up to 3.5 in German: the
+chance does not read which sounds are being told apart, and German voicing is right 0.76 of the time however sure
+the lead looks. Fitting the temperatures on five languages' kept-out speakers in place of two did not mend that
+(German went to 3.3 points at the default charge) and is not shipped.
+
+**Against the rule this replaces.** Version 0.11 asked while 1 / (1 + exp(−(2.0 n + 2.4) · lead)) was under 0.9, the
+fresh sound first and then one of each kind. At as many questions as that rule asked, the frame is right −0.03 to
++0.57 points as often in the eight corpora above (mean +0.31), and it reaches that rule's score with 12% to 25%
+fewer questions in seven of them (French needs 5% more).
+
+Answered from sound through the kernel in a fresh process, on the trials version 0.11 had answered the same way
+(242 to 800 a corpus, 3,105 in all): at as many questions the frame is right 0.9087 of the time where that rule was
+right 0.9059, corpus by corpus between 1.0 point under and 1.5 over, which is two to five trials; at its default
+charge it is right 0.9042 for 1.78 further stretches where the rule asked 2.06. With one stretch of each the two
+versions give the same answers. So few trials do not decide the stated chance: over ten bands it reads 1.6 to 5.2
+points where chance alone gives 1.7 to 2.6 on as many trials, which `evaluation/tell_apart.py` prints beside it.
 
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
 at 0.95 or above, so in those places the speakers do not keep apart what the corpus writes apart. Across two voices
 English a/o loses 13 points and s/z 8 at five stretches of each: accents place those sounds differently.
 
-Naming a marked stretch within its utterance takes 26 to 32 ms in the median (39 to 53 ms at the 95th percentile);
-a request with one stretch of each 0.7 to 1.0 ms; with asking 1.4 ms (Catalan) to 77 ms (Spanish) in the median and
-190 to 220 ms at the 95th percentile, nearly all of it naming the stretches asked for. Peak memory is 323 MB with a
-working memory for each trial; one working memory kept over hundreds of trials holds every waveform it was given
-and grows by about 2 MB a trial.
+Naming a marked stretch within its utterance takes 26 to 32 ms in the median (39 to 53 ms at the 95th percentile).
+A request with one stretch of each takes 0.9 ms in the median (1.2 ms at the 95th percentile); the thinking frame,
+the calibrated reading and the worth of asking are 0.04 to 0.07 ms of that and 6 MB of memory, measured against
+version 0.11 on identical requests, and the rest is warping the stretches onto each other. With asking at the
+default charge a request takes 47 ms in the median and 203 ms at the 95th percentile (Spanish, alone in a fresh
+process), nearly all of it naming the stretches asked for. Peak memory is 354 MB with a working memory for each
+trial; one working memory kept over hundreds of trials holds every waveform it was given and grows by about 2 MB a
+trial.
 
 **The same across 95 languages, and what is not heard.** Word recordings of the UCLA Phonetics Lab Archive with
 phone intervals cut by hand (VoxAngeles), none of them in the fit. A and B are two sounds from one language, X is one
@@ -349,7 +386,8 @@ meant for it; natural speech is the harder and separate column. Tone in running 
 
 ## Reproducing
 
-`evaluation/tell_apart.py plan.json audio-folder` answers the asking trials through the installed package.
+`evaluation/tell_apart.py plan.json audio-folder [seconds] [charges]` answers the asking trials through the installed
+package, at each charge given. `telling.fit` makes what `telling.npz` holds from trials in which every stretch was heard.
 `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
 counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
 folder hear` and then `folder act` run the streams of syllables, and `evaluation/act_through_another_expert.py folder

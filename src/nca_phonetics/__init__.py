@@ -57,9 +57,9 @@ MARKED = Constructor("phonetics.marked-waveform", "1", 0,
 AGAIN = Constructor("phonetics.say-again", "1", 0,
                     "Whose sound to hear once more and how many of it were heard: 0 or 1 for the two kinds one voice "
                     "gave, 2 for the fresh sound of another voice.")
-TOKENS = Constructor("phonetics.tokens-of-two-kinds", "1", 0,
-                     "Named stretches of one kind, of another kind and of a fresh sound that is one of the two, and "
-                     "how many more of each may be asked for.")
+TOKENS = Constructor("phonetics.tokens-of-two-kinds", "2", 0,
+                     "Named stretches of one kind, of another kind and of a fresh sound that is one of the two, how "
+                     "many more of each may be asked for, and what an asking costs as a share of a right answer.")
 TOLD = Constructor("phonetics.told-apart", "1", 0,
                    "The kind chosen, how far ahead it is, the chance that it is right, and the tokens it rests on.")
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
@@ -72,7 +72,7 @@ UNDERSTAND = Manifest("phonetics/understand", "1", Contract((TAUGHT.type(), HEAR
 MEANT = Manifest("phonetics/meant", "1", Contract((READING.type(), seq_type("?thing")), "?thing"))
 LISTEN_IN = Manifest("phonetics/listen-in", "1", Contract((MARKED.type(),), HEARD.type()))
 NAME_IN = Manifest("phonetics/name-in", "1", Contract((MARKED.type(),), NAMED.type()))
-TELL = Manifest("phonetics/tell", "2", Contract((TOKENS.type(),), TOLD.type()))
+TELL = Manifest("phonetics/tell", "3", Contract((TOKENS.type(),), TOLD.type()))
 
 
 class Listen:
@@ -158,8 +158,9 @@ class NameIn:
 
 
 class Tell:
-    """Which of two kinds a fresh sound is, from stretches as ``name-in`` gives them. While unsure it asks the kernel
-    for such a stretch of a sound said again, so any installed expert that gives a marked waveform for
+    """Which of two kinds a fresh sound is, from stretches as ``name-in`` gives them. Whether to answer or to ask for
+    a sound said again is settled by the kernel's thinking frame, at the charge for an asking the request states. An
+    asking wants such a stretch from the kernel, so any installed expert that gives a marked waveform for
     ``phonetics.say-again`` serves as the speaker."""
 
     manifest = TELL
