@@ -154,6 +154,63 @@ PROBLEMS: dict[str, Problem] = {
         (("e", "i"), ("o", "u"),),
         (("p", "ʁ", "e"), ("s", "ʁ", "e"), ("#", "v", "i"), ("k", "a", "i"), ("s", "k", "i"), ("q", "l", "i"),
          ("l", "q", "o"), ("#", "ʁ", "o"), ("t", "l", "u"), ("n", "n", "u"), ("#", "ɡ", "u"),)),
+    "Farsi r": (
+        "ærteʃ farsi qædri rah ris ruz ahar\u0325 bær\u0325 t\u0361ʃahar\u0325 t\u0361ʃed\u0361ʒur\u0325 ʃir\u0325 ahaɾi bæɾadær\u0325 beɾid biɾæŋɡ "
+        "t\u0361ʃeɾa daɾid",
+        (("r", "r\u0325", "ɾ"),),
+        (("#", "a", "r"), ("æ", "t", "r"), ("d", "i", "r"), ("a", "#", "r\u0325"), ("i", "#", "r\u0325"),
+         ("a", "i", "ɾ"), ("e", "a", "ɾ"), ("æ", "a", "ɾ"),)),
+    "Burmese nasals": (
+        "ma m\u0325a na n\u0325a mi m\u0325i nwe n\u0325we ŋa ŋ\u030aa mjiʔ m\u0325jiʔ",
+        (),
+        ()),
+    "Japanese voiceless vowels": (
+        "ki\u0325ta ʃi\u0325ta su\u0325ki ku\u0325sa çi\u0325to t\u0361su\u0325ki kiɡu kuni sud\u0361ʒi ʃima kazu uta iki niku ɸu\u0325ku ki\u0325sa mizu "
+        "inu",
+        (("i", "i\u0325"), ("u", "u\u0325"),),
+        (("k", "t", "i\u0325"), ("ʃ", "t", "i\u0325"), ("ç", "t", "i\u0325"), ("k", "ɡ", "i"), ("ʃ", "m", "i"),
+         ("#", "k", "i"), ("k", "#", "i"), ("s", "k", "u\u0325"), ("k", "s", "u\u0325"), ("ɸ", "k", "u\u0325"),
+         ("k", "n", "u"), ("s", "d\u0361ʒ", "u"), ("#", "t", "u"), ("k", "#", "u"),)),
+    "Totonac voiceless vowels": (
+        "t\u0361sapsa\u0325 t\u0361siliŋksa\u0325 kasiti\u0325 kuku\u0325 ɬkaka\u0325 miki\u0325 snapapa\u0325 stapu\u0325 ʃumpi\u0325 taːqʰu\u0325 tukʃɬi\u0325",
+        (("a", "a\u0325"), ("i", "i\u0325"), ("u", "u\u0325"),),
+        (("s", "#", "a\u0325"), ("k", "#", "a\u0325"), ("t", "#", "i\u0325"), ("k", "#", "i\u0325"),
+         ("k", "#", "u\u0325"), ("p", "#", "u\u0325"), ("t\u0361s", "p", "a"), ("k", "s", "a"),
+         ("t\u0361s", "l", "i"), ("m", "k", "i"), ("k", "k", "u"), ("ʃ", "m", "u"),)),
+    "Angas voiceless sonorants": (
+        "mut ntaŋzum\u0325 mbaŋɡa nuŋ\u030a dondon\u0325 tam\u0325 pampam\u0325 lep ʔara ʔar\u0325 kʷal\u0325 fʷan\u0325 ziɡol\u0325 nef ŋɡak lili",
+        (("m", "m\u0325"), ("n", "n\u0325"), ("ŋ", "ŋ\u030a"), ("l", "l\u0325"), ("r", "r\u0325"),),
+        (("u", "#", "m\u0325"), ("a", "#", "m\u0325"), ("#", "u", "m"), ("a", "p", "m"), ("o", "#", "n\u0325"),
+         ("#", "t", "n"), ("o", "d", "n"), ("u", "#", "ŋ\u030a"), ("a", "z", "ŋ"), ("#", "ɡ", "ŋ"),
+         ("a", "#", "l\u0325"), ("#", "e", "l"), ("i", "i", "l"), ("a", "#", "r\u0325"), ("a", "a", "r"),)),
+    "English vowel length": (
+        "bit biːd bɛt bɛːd kæp kæːb mæt mæːd lɪt lɪːd dʌk dʌːɡ rɪp rɪːb lif liːv pɪs pɪːz sit siːd",
+        (("i", "iː"), ("ɛ", "ɛː"), ("æ", "æː"), ("ɪ", "ɪː"), ("ʌ", "ʌː"),),
+        (("b", "d", "iː"), ("l", "v", "iː"), ("b", "t", "i"), ("l", "f", "i"), ("k", "b", "æː"), ("m", "t", "æ"),
+         ("l", "d", "ɪː"), ("p", "z", "ɪː"), ("r", "p", "ɪ"), ("p", "s", "ɪ"), ("b", "d", "ɛː"), ("b", "t", "ɛ"),
+         ("d", "ɡ", "ʌː"), ("d", "k", "ʌ"),)),
+    "Kazakh k and q": (
+        "køl qol kim qɯz køk qar kel eki aq tøk toq kyn qun ɯq bek baq",
+        (("k", "q"),),
+        (("#", "ø", "k"), ("#", "i", "k"), ("ø", "#", "k"), ("e", "i", "k"), ("#", "o", "q"), ("#", "ɯ", "q"),
+         ("a", "#", "q"), ("o", "#", "q"),)),
+    "Greek s before voiced consonants": (
+        "kozmos zmirni sfera spiti zvino stoma isos mesa zɣuros sosto azvestis skilos plizmenos ksilo "
+        "θalasa",
+        (("s", "z"),),
+        (("o", "m", "z"), ("#", "v", "z"), ("#", "ɣ", "z"), ("i", "m", "z"), ("#", "f", "s"), ("i", "o", "s"),
+         ("e", "a", "s"), ("o", "#", "s"), ("k", "i", "s"),)),
+    "Thai stops": (
+        "paː pʰaː baː taː tʰaː daː kaː kʰaː rak\u031a bat\u031a kʰap\u031a lot\u031a nok\u031a sip\u031a maːk\u031a pet\u031a tap\u031a",
+        (("p", "p\u031a"), ("t", "t\u031a"), ("k", "k\u031a"),),
+        (("a", "#", "p\u031a"), ("i", "#", "p\u031a"), ("#", "aː", "p"), ("#", "e", "p"), ("a", "#", "t\u031a"),
+         ("o", "#", "t\u031a"), ("#", "aː", "t"), ("#", "a", "t"), ("a", "#", "k\u031a"), ("o", "#", "k\u031a"),
+         ("#", "aː", "k"),)),
+    "Georgian clear and dark l": (
+        "ɫamazad saxɫʃi kʰaɫa ɫxena pepeɫa zarali kleba leɫo t\u0361ʃoli xeli kʰali ertʰxeɫ",
+        (("l", "ɫ"),),
+        (("a", "i", "l"), ("k", "e", "l"), ("#", "e", "l"), ("o", "i", "l"), ("#", "a", "ɫ"), ("x", "ʃ", "ɫ"),
+         ("a", "a", "ɫ"), ("e", "#", "ɫ"), ("e", "o", "ɫ"),)),
 }
 
 

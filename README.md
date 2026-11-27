@@ -78,24 +78,29 @@ voiceless sound`, `/l/ is [ɾ] before a vowel`.
 Whether they are joined is a matter of odds. The ways the meetings of the two could have been dealt out stand against
 the classes tried and against how likely the change is beforehand. A change with a reason in its surroundings is
 looked for in few places: a consonant made on the palate before a front vowel, a nasalized vowel after a nasal, a
-stop let through after a sound that lets the air through or ending in friction before a close vowel, a velar after a
-vowel that is not front, a liquid with its own way before a vowel, what a sound gains for standing first or last in
-a word. A change without one needs a hundred times the evidence for every pair, and an obstruent does not change its
-manner, voicing or part of the mouth without one at all. Pairs that change alike under one rule are one rule and
-their evidence counts together, which is how fifteen words settle that `t`, `s` and `z` are each said further back
-before `i` when no pair could settle it alone. Two more sounds of the same kind that differ in just that way where
-the rule does not hold speak against it: Russian `tʲ` at the end of a word shows that the consonants are not
-palatalized by the vowel after them, so it is the vowel that follows from the consonant. A sound is a way of saying
-the nearest phoneme the rule allows, a phoneme has one way in one place, and one said three ways has as its home the
-way met in the most surroundings.
+stop or a trill let through after a sound that lets the air through, a stop ending in friction before a close vowel,
+a velar beside a vowel that is not front, a vowel long before a voiced sound, a liquid with its own way before a
+vowel, what a sound gains for standing first or last in a word; and a sound loses what the opposite neighbour would
+have given it (a dark `l` clear before a front vowel). A change without a reason needs a hundred times the evidence,
+and an obstruent does not change its manner, its voicing or the part of the mouth it is made with without one at
+all. Pairs that share a step of change under one rule are one rule and their evidence counts together, which is how
+fifteen words settle that `t`, `s` and `z` are each said further back before `i` when no pair could settle it alone;
+once a rule is settled, a sound met too seldom to judge stands beside one that changes in exactly the same way. Two
+more sounds of the same kind that differ in just that way where the rule does not hold speak against it: Russian
+`tʲ` at the end of a word shows that the consonants are not palatalized by the vowel after them, so it is the vowel
+that follows from the consonant. A class may stand on either side (`/q/ is [k] next to a front vowel`). A sound is a
+way of saying the nearest phoneme the rule allows, a phoneme has one way in one place, and one said three ways has
+as its home the way met in the most surroundings.
 
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
-rule and no other every time. `tests/test_analysis_problems.py` holds 23 problems of the kind a first course sets,
-on lists of 12 to 44 words, which it solves. It was mended on them: set unseen, it solved 3 of the first thirteen,
-and 7 of the next twelve after the mending that the thirteen brought. Two of those twelve it still gets wrong: in a
-Turkish list where `k` and `ɡ` happen never to share a place it joins them, and it takes the first half of a German
-diphthong for a short way of saying the long vowel. It reads only the sound before and the sound after, so a vowel
-that follows from the next syllable's vowel, or a diphthong that changes as a whole, is beyond it.
+rule and no other every time. `tests/test_analysis_problems.py` holds 33 problems of the kind a first course sets,
+on lists of 11 to 44 words, which it solves. It was mended on them, and the figures that count are those of each
+set while still unseen: 3 of the first thirteen, 7 of the next twelve, 4 of the twelve after that. Four of the
+thirty-seven it still gets wrong: in a Turkish list where `k` and `ɡ` happen never to share a place it joins them;
+it takes the first half of a German diphthong for a short way of saying the long vowel; it cannot say "or", so
+Northern Italian `z`, between vowels or before a voiced consonant, is left apart from `s`; and it knows no reason
+for Tswana `l` to be `d` before a close vowel. It reads only the sound before and the sound after, so a vowel that
+follows from the next syllable's vowel, or a diphthong that changes as a whole, is beyond it.
 
 ## The listener
 
