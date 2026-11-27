@@ -16,10 +16,10 @@ together: that is how a short list of words settles what no pair in it could set
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, permutations
 from math import comb, prod
 
 from . import alphabet
@@ -297,8 +297,10 @@ class _Pair:
         return apart(self.there, self.root) <= 0.75 or all("sonorant" in alphabet.broader(terms) for terms in (there, root))
 
 
-def analysed(words: Sequence[str]) -> Analysis:
-    """The contrasts, the rules and the phonemes that a language's words show."""
+def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = None) -> Analysis:
+    """The contrasts, the rules and the phonemes that a language's words show. With ``asked``, groups of sounds a
+    question names, only those sounds are looked at and no odds are asked of them: two of a group are one phoneme
+    when they never contrast, never share a place, and some class tells the surroundings of one from the other's."""
     spoken = sorted({heard(word) for word in words})
     around: dict[str, set[tuple[str, str]]] = defaultdict(set)
     met: dict[str, int] = defaultdict(int)
@@ -323,7 +325,34 @@ def analysed(words: Sequence[str]) -> Analysis:
     def places(root: str, but: str = "") -> set[tuple[str, str]]:
         return set().union(*(around[sound] for sound in members[root] if sound != but))
 
-    while True:
+    while asked is not None:
+        choice: tuple[tuple[float, bool, int, int], str, str, Shape] | None = None
+        for group in asked:
+            named = sorted({heard(sound)[0] for sound in group} & set(sounds))
+            for there, other in permutations(named, 2):
+                root = home[other]
+                if home[there] != there or len(members[there]) > 1 or root == there or around[there] & places(root):
+                    continue
+                if any(frozenset({there, sound}) in contrasts for sound in members[root]):
+                    continue
+                step = alphabet.described(there) - alphabet.described(other), alphabet.described(other) - alphabet.described(there)
+                for shape, _ in _rules(around[there], places(root)):
+                    rule = Rule(root, there, *shape)
+                    if any(rule.holds(*place) != (sound == b) for pair in contrasts for a, b in permutations(sorted(pair))
+                           if (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) == step
+                           for sound in (a, b) for place in around[sound]):
+                        continue  # two sounds that contrast differ in just this way, and do not keep to the rule
+                    key = (-min(apart(there, sound) for sound in members[root]), natural(rule, around[there]), -10 * ((shape[0] is not None) + (shape[1] is not None) - shape[2]) - len(shape[0] or ())
+                           - len(shape[1] or ()), -len(around[there]))
+                    if choice is None or key > choice[0]:
+                        choice = key, there, root, shape
+        if choice is None:
+            break
+        _, there, root, shape = choice
+        stated[there] = Rule(root, there, *shape)
+        home[there] = root
+        members[root] |= members.pop(there)
+    while asked is None:
         pairs = []
         for _, a, b in near:
             if home[a] == home[b] or places(home[a]) & places(home[b]):

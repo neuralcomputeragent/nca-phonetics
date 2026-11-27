@@ -92,15 +92,22 @@ that follows from the consonant. A class may stand on either side (`/q/ is [k] n
 way of saying the nearest phoneme the rule allows, a phoneme has one way in one place, and one said three ways has
 as its home the way met in the most surroundings.
 
+A course problem usually names the sounds to look at. `analysed(words, asked=...)` takes such groups of sounds,
+looks at those only, and asks no odds of them: two named sounds are apart where two words differ in them alone, one
+phoneme where they never share a place and some class tells the surroundings of one from the other's (the nearest
+pair first, a reasoned class before an unreasoned one), and left apart otherwise. Two sounds that contrast and
+differ as the named ones do still speak against a rule they do not keep to: German `t` and `d` contrast, so `k` at
+the end of a word is not taken for a way of saying `ɡ`.
+
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
-rule and no other every time. `tests/test_analysis_problems.py` holds 33 problems of the kind a first course sets,
-on lists of 11 to 44 words, which it solves. It was mended on them, and the figures that count are those of each
-set while still unseen: 3 of the first thirteen, 7 of the next twelve, 4 of the twelve after that. Four of the
-thirty-seven it still gets wrong: in a Turkish list where `k` and `ɡ` happen never to share a place it joins them;
-it takes the first half of a German diphthong for a short way of saying the long vowel; it cannot say "or", so
-Northern Italian `z`, between vowels or before a voiced consonant, is left apart from `s`; and it knows no reason
-for Tswana `l` to be `d` before a close vowel. It reads only the sound before and the sound after, so a vowel that
-follows from the next syllable's vowel, or a diphthong that changes as a whole, is beyond it.
+rule and no other every time. `tests/test_analysis_problems.py` holds 47 problems of the kind a first course sets,
+on lists of 11 to 44 words. With no sound named it solves 37 of them, and it was mended on those: the figures that
+count are those of each set while still unseen, 3 of thirteen, then 7, 4 and 4 of twelve. Each mending brought its
+own set to ten or more and carried to about a third of the next; what it lacks is each time a reason nobody had
+written into it. With the sounds named it solved 45 of 49 the first time it was run on them and solves 47 now. The
+two it cannot solve either way: Northern Italian `z` stands between vowels or before a voiced consonant, and it
+cannot say "or"; and in Canadian raising the first half of a diphthong follows from the consonant two sounds on,
+where it reads only the sound before and the sound after.
 
 ## The listener
 

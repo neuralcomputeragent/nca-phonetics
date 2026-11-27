@@ -2,7 +2,9 @@
 
 For every problem: the words, the phonemes said more than one way, and surroundings (the sound before, the sound
 after, ``#`` for the edge of a word) with the way the phoneme is said there. The analysis is right when it joins
-exactly those phonemes and gives every surrounding its way, whichever way it calls the home one."""
+exactly those phonemes and gives every surrounding its way, whichever way it calls the home one. Every problem
+here is solved when the analysis is asked about the sounds the problem names: those of its key, or for a problem of
+contrasts the pairs in ``NAMED``. Those in ``ALONE`` are also solved with no sound named."""
 from __future__ import annotations
 
 import pytest
@@ -121,6 +123,11 @@ PROBLEMS: dict[str, Problem] = {
         "pənu vəd\u0361ʒu ʃeki ɡədo dəru pʰənu təru kʰəto bəd\u0361ʒu bənu bət\u0361ʃu d\u0361ʒəd\u0361ʒu",
         (),
         ()),
+    "Turkish clear and dark l": (
+        "ɡøl kɯɫ baɫ bel kuɫ dil soɫ ɡyl ɡelmek aɫmak bilmek buɫmak ølmek oɫmak kɯɫmak ɡylmek",
+        (("l", "ɫ"),),
+        (("ø", "#", "l"), ("e", "m", "l"), ("i", "#", "l"), ("y", "m", "l"), ("ɯ", "#", "ɫ"), ("a", "m", "ɫ"),
+         ("o", "#", "ɫ"), ("u", "m", "ɫ"),)),
     "Russian i and ɨ": (
         "bʲitʲ bɨtʲ mʲil mɨl tɨ ivan sɨn sʲinʲij vɨ vʲidʲetʲ lʲist lɨsɨj ʒɨr pʲitʲ pɨl dɨm dʲikʲij rɨba "
         "rʲis iɡra",
@@ -136,6 +143,11 @@ PROBLEMS: dict[str, Problem] = {
         (("n", "n\u032a"),),
         (("ɛ", "θ", "n\u032a"), ("ʌ", "θ", "n\u032a"), ("ə", "θ", "n\u032a"), ("ɛ", "#", "n"), ("#", "ɛ", "n"),
          ("æ", "t", "n"), ("æ", "d", "n"), ("ʌ", "i", "n"),)),
+    "German final devoicing": (
+        "ʁaːt ʁaːdəs ʁaːtəs laɪdən laɪtən bʊnt bʊndə bʊntə taːk taːɡə veːk veːɡə liːp liːbə tyːp tyːpən "
+        "ʁaʊbən ʁaʊpən",
+        (),
+        ()),
     "Mohawk stops": (
         "oliːdeʔ zahset ɡaːlis odahsa wisk deɡeni aplam ojaːɡan ohjoːtsah labahbet sduːha d\u0361ʒiks "
         "desdaʔn deːzekw",
@@ -194,6 +206,12 @@ PROBLEMS: dict[str, Problem] = {
         (("k", "q"),),
         (("#", "ø", "k"), ("#", "i", "k"), ("ø", "#", "k"), ("e", "i", "k"), ("#", "o", "q"), ("#", "ɯ", "q"),
          ("a", "#", "q"), ("o", "#", "q"),)),
+    "Tswana l and d": (
+        "lefifi loleme selɛpɛ molɔmo xobala mːadi lerumɔ xoʒala dumela feːdi lokwalɔ kʰudu mosadi podi "
+        "badisa hudi",
+        (("d", "l"),),
+        (("a", "i", "d"), ("#", "u", "d"), ("u", "u", "d"), ("o", "i", "d"), ("#", "e", "l"), ("o", "ɔ", "l"),
+         ("a", "a", "l"), ("o", "e", "l"),)),
     "Greek s before voiced consonants": (
         "kozmos zmirni sfera spiti zvino stoma isos mesa zɣuros sosto azvestis skilos plizmenos ksilo "
         "θalasa",
@@ -211,7 +229,81 @@ PROBLEMS: dict[str, Problem] = {
         (("l", "ɫ"),),
         (("a", "i", "l"), ("k", "e", "l"), ("#", "e", "l"), ("o", "i", "l"), ("#", "a", "ɫ"), ("x", "ʃ", "ɫ"),
          ("a", "a", "ɫ"), ("e", "#", "ɫ"), ("e", "o", "ɫ"),)),
+    "Hebrew stops": (
+        "para pe sefer jafe safa ʃafax kol kelev kotev katav melex koxav lexem bajit bana ʔavi dover "
+        "malka midbar mispar",
+        (("f", "p"), ("b", "v"), ("k", "x"),),
+        (("#", "a", "p"), ("s", "a", "p"), ("e", "e", "f"), ("a", "a", "f"), ("#", "a", "b"), ("d", "a", "b"),
+         ("a", "i", "v"), ("e", "#", "v"), ("#", "o", "k"), ("l", "a", "k"), ("o", "a", "x"), ("e", "#", "x"),)),
+    "Yoruba l and n": (
+        "lɔ nɔ\u0303 la na\u0303 lu nu\u0303 ile ina\u0303 olu ɔna\u0303 alɛ oni\u0303 lo ni\u0303",
+        (("l", "n"),),
+        (("#", "ɔ", "l"), ("i", "e", "l"), ("a", "ɛ", "l"), ("#", "a\u0303", "n"), ("i", "a\u0303", "n"),
+         ("o", "i\u0303", "n"),)),
+    "Japanese ɡ and ŋ": (
+        "ɡak ɡin ɡo ɡeki ɡuzen kaŋi kaŋami toŋe haŋaki uŋoku niŋiri kaŋe ɡomi",
+        (("ŋ", "ɡ"),),
+        (("#", "a", "ɡ"), ("#", "i", "ɡ"), ("#", "o", "ɡ"), ("a", "i", "ŋ"), ("o", "e", "ŋ"), ("u", "o", "ŋ"),)),
+    "Tagalog d and ɾ": (
+        "dami maɾami dumi maɾumi lakad lakaɾan bukid bukiɾin daːpat diŋɡin naɾiniɡ kidlat tindahan",
+        (("d", "ɾ"),),
+        (("#", "a", "d"), ("a", "#", "d"), ("i", "l", "d"), ("n", "a", "d"), ("a", "a", "ɾ"), ("i", "i", "ɾ"),
+         ("a", "u", "ɾ"),)),
+    "Caribbean Spanish s and h": (
+        "mihmo ehte loh meh sopa kasa peso pahta doh sinko mesa ahta bohke sala",
+        (("h", "s"),),
+        (("#", "o", "s"), ("a", "a", "s"), ("e", "o", "s"), ("i", "m", "h"), ("e", "t", "h"), ("o", "#", "h"),
+         ("o", "k", "h"),)),
+    "Stops after nasals": (
+        "βata mbata ɣora ŋɡora βeka mbeka ɣeːra ŋɡeːra koβaβa oɣe aɣɔ imba eŋɡo",
+        (("b", "β"), ("ɡ", "ɣ"),),
+        (("m", "a", "b"), ("m", "e", "b"), ("#", "a", "β"), ("o", "a", "β"), ("ŋ", "o", "ɡ"), ("ŋ", "eː", "ɡ"),
+         ("#", "o", "ɣ"), ("o", "e", "ɣ"),)),
+    "Three ways of p": (
+        "pata pile aβa oβu kimba ombe paka eβi umbo puk sipto leβe pemba aβuko kapsi",
+        (("b", "p", "β"),),
+        (("#", "a", "p"), ("i", "t", "p"), ("a", "s", "p"), ("a", "a", "β"), ("o", "u", "β"), ("e", "i", "β"),
+         ("m", "a", "b"), ("m", "e", "b"), ("m", "o", "b"),)),
+    "English t three ways": (
+        "tɒp stɒp bʌɾə wɔɾə sɪɾi hɪt\u031a kæt\u031a bɪɾə tin stil lɛɾə bit\u031a tɛn stɛm nɒt\u031a",
+        (("t", "t\u031a", "ɾ"),),
+        (("#", "ɒ", "t"), ("s", "i", "t"), ("#", "ɛ", "t"), ("ʌ", "ə", "ɾ"), ("ɪ", "i", "ɾ"), ("ɛ", "ə", "ɾ"),
+         ("ɪ", "#", "t\u031a"), ("æ", "#", "t\u031a"),)),
+    "Ukrainian v and w": (
+        "vona voda vin slovo holova prawda lew zawtra wt\u0361ʃora diw viter kiw nova liwʃa",
+        (("v", "w"),),
+        (("#", "o", "v"), ("o", "o", "v"), ("o", "a", "v"), ("a", "d", "w"), ("e", "#", "w"),
+         ("#", "t\u0361ʃ", "w"), ("i", "ʃ", "w"),)),
+    "Hawaiian": (
+        "kala kana pala mala lani nani kapa kaka pua kua hale kale male",
+        (),
+        ()),
+    "English nasalized vowels": (
+        "bi\u0303n bid sæ\u0303m sæt lɪ\u0303ŋ lɪk tɛ\u0303n tɛd rʌ\u0303n rʌb kæ\u0303n kæb si\u0303m sit dʌ\u0303m dʌk",
+        (("i", "i\u0303"), ("æ", "æ\u0303"), ("ɪ", "ɪ\u0303"), ("ɛ", "ɛ\u0303"), ("ʌ", "ʌ\u0303"),),
+        (("b", "n", "i\u0303"), ("s", "m", "i\u0303"), ("b", "d", "i"), ("s", "t", "i"), ("s", "m", "æ\u0303"),
+         ("k", "b", "æ"), ("l", "ŋ", "ɪ\u0303"), ("l", "k", "ɪ"), ("t", "n", "ɛ\u0303"), ("t", "d", "ɛ"),
+         ("r", "n", "ʌ\u0303"), ("d", "k", "ʌ"),)),
 }
+NAMED: dict[str, tuple[tuple[str, ...], ...]] = {
+    "Hindi aspiration": (("p", "pʰ"), ("t", "tʰ"), ("k", "kʰ"), ("t\u0361ʃ", "t\u0361ʃʰ"), ("b", "p")),
+    "Sindhi": (("p", "pʰ"), ("b", "p"), ("b", "pʰ")),
+    "Spanish ɾ and r": (("r", "ɾ")),
+    "German final devoicing": (("d", "t"), ("k", "ɡ"), ("b", "p")),
+    "Burmese nasals": (("m", "m\u0325"), ("n", "n\u0325"), ("ŋ", "ŋ\u030a")),
+    "Hawaiian": (("k", "p"), ("l", "n"), ("m", "n"), ("h", "k")),
+    "Thai stops": (("p", "pʰ", "p\u031a"), ("t", "tʰ", "t\u031a"), ("k", "kʰ", "k\u031a")),
+}
+ALONE = (
+    "Korean l and ɾ", "Tohono O'odham t d", "Canadian French t d", "Japanese t, s, h", "German ç and x",
+    "Mokilese voiceless vowels", "Ganda l and r", "Hindi aspiration", "Brazilian Portuguese t d",
+    "Malay nasalized vowels", "Spanish b and ɡ", "English clear and dark l", "Kongo t s z",
+    "Old English fricatives", "Swampy Cree stops", "Korean stops", "Sindhi", "Russian i and ɨ",
+    "Spanish ɾ and r", "English dental n", "Mohawk stops", "Tongan t and s", "Greenlandic vowels", "Farsi r",
+    "Burmese nasals", "Japanese voiceless vowels", "Totonac voiceless vowels", "Angas voiceless sonorants",
+    "English vowel length", "Kazakh k and q", "Greek s before voiced consonants", "Thai stops",
+    "Georgian clear and dark l", "Tagalog d and ɾ", "Stops after nasals", "Hawaiian", "English nasalized vowels",
+)
 
 
 def way(found: analysis.Analysis, sound: str, before: str, after: str) -> str | None:
@@ -223,11 +315,19 @@ def way(found: analysis.Analysis, sound: str, before: str, after: str) -> str | 
     return None
 
 
-@pytest.mark.parametrize("name", PROBLEMS)
-def test_a_course_problem_is_solved(name: str) -> None:
-    words, groups, surroundings = PROBLEMS[name]
-    found = analysis.analysed(words.split())
+def right(name: str, found: analysis.Analysis) -> None:
+    _, groups, surroundings = PROBLEMS[name]
     assert {frozenset(phoneme) for phoneme in found.phonemes if len(phoneme) > 1} == \
         {frozenset(analysis.heard(sound)[0] for sound in group) for group in groups}
     for before, after, meant in surroundings:
         assert way(found, analysis.heard(meant)[0], before, after) == analysis.heard(meant)[0], (before, after, meant)
+
+
+@pytest.mark.parametrize("name", PROBLEMS)
+def test_a_course_problem_is_solved_when_its_sounds_are_named(name: str) -> None:
+    right(name, analysis.analysed(PROBLEMS[name][0].split(), asked=NAMED.get(name, PROBLEMS[name][1])))
+
+
+@pytest.mark.parametrize("name", ALONE)
+def test_a_course_problem_is_solved_with_no_sound_named(name: str) -> None:
+    right(name, analysis.analysed(PROBLEMS[name][0].split()))
