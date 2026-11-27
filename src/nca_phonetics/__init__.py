@@ -11,6 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
+from . import alphabet
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -18,12 +19,13 @@ from .hearing import between, heard, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
-           "MELODY", "NAMED", "NAME_IN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SITUATION", "SOUGHT",
-           "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "Act", "Compare", "Find", "Found",
-           "Intone", "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader", "Reading", "Situation", "Tell",
-           "Tokens", "Told", "Understand", "between", "choose", "contribute", "find", "heard", "melody", "named",
-           "sounding", "stressed", "sung", "tell", "told", "unlikeness", "warped"]
+__all__ = ["ACT", "AGAIN", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "IPA", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
+           "MELODY", "NAMED", "NAME_IN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SAID", "SITUATION", "SOUGHT",
+           "SOUNDS", "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "Act", "Compare",
+           "Find", "Found", "FromWords", "InWords", "Intone", "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader",
+           "Reading", "Situation", "SoundOf", "SymbolFor", "Tell", "Tokens", "Told", "Transcribed", "Understand",
+           "alphabet", "between", "choose", "contribute", "find", "heard", "melody", "named", "sounding", "stressed",
+           "sung", "tell", "told", "unlikeness", "warped"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
 HEARD = Constructor("phonetics.heard-frames", "2", 0,
@@ -63,6 +65,18 @@ TOKENS = Constructor("phonetics.tokens-of-two-kinds", "2", 0,
                      "many more of each may be asked for, and what an asking costs as a share of a right answer.")
 TOLD = Constructor("phonetics.told-apart", "1", 0,
                    "The kind chosen, how far ahead it is, the chance that it is right, and the tokens it rests on.")
+IPA = Constructor("phonetics.ipa", "1", 0, "Text in the International Phonetic Alphabet.")
+SAID = Constructor("phonetics.sound-terms", "1", 0,
+                   "What is said of one sound: a set of the alphabet's terms, such as voiceless, dental, plosive.")
+WORDING = Constructor("phonetics.sound-wording", "1", 0,
+                      "What is said of one sound in a phonetician's words: voiceless aspirated dental plosive.")
+SOUNDS = Constructor("phonetics.transcribed-sounds", "1", 0,
+                     "The sounds, tones and signs of a transcription in order, each sound with what is said of it.")
+SOUND_OF = Manifest("phonetics/sound-of", "1", Contract((IPA.type(),), SAID.type()))
+SYMBOL_FOR = Manifest("phonetics/symbol-for", "1", Contract((SAID.type(),), IPA.type()))
+IN_WORDS = Manifest("phonetics/in-words", "1", Contract((SAID.type(),), WORDING.type()))
+FROM_WORDS = Manifest("phonetics/from-words", "1", Contract((WORDING.type(),), SAID.type()))
+TRANSCRIBED = Manifest("phonetics/transcribed", "1", Contract((IPA.type(),), SOUNDS.type()))
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
 INTONE = Manifest("phonetics/intone", "1", Contract((WAVE.type(),), MELODY.type()))
 COMPARE = Manifest("phonetics/compare", "1", Contract((PAIR.type(),), APART.type()))
@@ -184,8 +198,51 @@ class Tell:
         return tell(tokens, AGAIN.type(), NAMED.type(), self._learning[charge])
 
 
+class SoundOf:
+    """What one symbol of the alphabet, with its marks, says of its sound."""
+
+    manifest = SOUND_OF
+
+    def invoke(self, symbol: str) -> frozenset[str]:
+        return alphabet.described(symbol)
+
+
+class SymbolFor:
+    """The symbol for what is said of a sound."""
+
+    manifest = SYMBOL_FOR
+
+    def invoke(self, terms: frozenset[str]) -> str:
+        return alphabet.symbol(terms)
+
+
+class InWords:
+    manifest = IN_WORDS
+
+    def invoke(self, terms: frozenset[str]) -> str:
+        return alphabet.label(terms)
+
+
+class FromWords:
+    manifest = FROM_WORDS
+
+    def invoke(self, words: str) -> frozenset[str]:
+        return alphabet.said(words)
+
+
+class Transcribed:
+    """A transcription as its sounds, tones and the signs between them."""
+
+    manifest = TRANSCRIBED
+
+    def invoke(self, text: str) -> tuple[alphabet.Token, ...]:
+        return alphabet.parsed(text)
+
+
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
-                     for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell)))
-    return store.put(Composite("phonetics", "10", tuple(store.put(item) for item in items)))
+             TOLD, IPA, SAID, WORDING, SOUNDS,
+             *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
+               for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
+                            InWords, FromWords, Transcribed)))
+    return store.put(Composite("phonetics", "11", tuple(store.put(item) for item in items)))

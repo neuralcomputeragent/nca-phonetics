@@ -19,6 +19,10 @@ needs only NumPy and the core.
 | `phonetics/meant` | `phonetics.reading`; a sequence of things of any one type, one for each thing a teacher pointed at | the thing chosen, of that type |
 | `phonetics/listen-in` | `phonetics.marked-waveform`: a waveform with the start and end, in seconds, of a stretch in it | `phonetics.heard-frames`: the rows of that stretch, heard within its whole utterance |
 | `phonetics/name-in` | `phonetics.marked-waveform` | `phonetics.named-frames`: for that stretch, one unit-length row every 10 ms of what the two listeners take the sound to be: the root of each one's chances over the phone symbols it was fitted to name (84 and 133), side by side |
+| `phonetics/sound-of` | `phonetics.ipa`: text in the International Phonetic Alphabet, here one symbol with its marks | `phonetics.sound-terms`: what it says of its sound, as a set of terms (`voiceless`, `dental`, `plosive`) |
+| `phonetics/symbol-for` | `phonetics.sound-terms` | `phonetics.ipa`: the letter that needs the fewest marks, with those marks |
+| `phonetics/in-words`, `phonetics/from-words` | `phonetics.sound-terms`, or `phonetics.sound-wording` | the other of the two: `voiceless aspirated dental plosive` |
+| `phonetics/transcribed` | `phonetics.ipa`: a transcription | `phonetics.transcribed-sounds`: its sounds, tones and the signs between them in order, each sound with what is said of it |
 | `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, how many more of each may be asked for, and what an asking costs as a share of what a right answer is worth (0.02 unless stated) | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
@@ -46,6 +50,20 @@ speaker, a recording or a memory of what was said may stand behind it.
 pitch and the loudness of many pairs. `Reader.teach` and `Reader.read` take a stretch's melody as an optional last argument.
 `Reader.overhear` keeps a stretch nobody pointed at anything for: at reading time it is read by what was pointed at
 and then counts beside it under its own reading.
+
+## The alphabet
+
+`alphabet` holds the chart of the International Phonetic Association (2020): 107 letters, the marks, the tie bar, tone
+letters and the signs between sounds. What a symbol says is a set of terms. A mark adds a term or takes the place of
+one (the ring makes a voiced sound voiceless, the bridge an alveolar one dental); two letters under a tie bar are one
+sound (a plosive let go as a fricative is an affricate at the fricative's place; two sounds of one manner are that
+manner at both places). So a symbol nobody listed is read by its parts, and `symbol` writes the letter with the fewest
+marks for anything that can be said. `sharing` gives the letters of a class (`voiced fricative`, `sibilant`,
+`front rounded vowel`), `shared` what a set of symbols has in common, `difference` what two symbols differ in. With the
+four operations the kernel plans from a wording to its symbol and back. The tests hold the module against a second
+writing of the chart, every letter by its code point with a phonetician's wording. Of the 22,825 sounds phoneticians
+marked in words of 95 languages (571 different symbols), 99.5% are read as one sound, 0.35% as a run of two (glides
+written as one unit), and 0.11% use signs outside the alphabet (a dot below, a raised s).
 
 ## The listener
 
