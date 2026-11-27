@@ -191,6 +191,14 @@ is 0.86 after 588 askings, the same answers are right, and the gap with one stre
 size of the mending is established on stored trials only. `SHRINK` (0.75) was chosen on the speakers kept for
 choosing in five languages.
 
+Those figures are of corpora seen before `SHRINK` was chosen. The clean scoring is of a speaker group set aside
+beforehand and scored once (27 November), heard by listeners fitted without it: the power lies on the right side
+of one in all five languages; the gap with one stretch goes from 2.97 points to 1.67 in English (too sure) and
+from 2.07 to 0.72 in French (too modest), stays under 1 point in Catalan and Belarusian (0.66 to 0.79, 0.99 to
+0.70) and is 2.84 against 3.24 in German, whose final answers stay 5.2 points too sure. No gap is worse by more
+than 0.3 points. What is paid is level or higher in four languages and 0.19 points lower in German, which asks
+more once it knows it is too sure and gains nothing by it, its record promising 7 points more than is paid.
+
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
 at 0.95 or above, so in those places the speakers do not keep apart what the corpus writes apart. Across two voices
