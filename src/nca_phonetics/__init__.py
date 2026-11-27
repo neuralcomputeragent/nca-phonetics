@@ -11,7 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet
+from . import alphabet, analysis
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -19,12 +19,12 @@ from .hearing import between, heard, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "IPA", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
+__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSIS", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "IPA", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
            "MELODY", "NAMED", "NAME_IN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SAID", "SITUATION", "SOUGHT",
-           "SOUNDS", "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "Act", "Compare",
+           "SOUNDS", "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "Act", "Analysed", "Compare",
            "Find", "Found", "FromWords", "InWords", "Intone", "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader",
            "Reading", "Situation", "SoundOf", "SymbolFor", "Tell", "Tokens", "Told", "Transcribed", "Understand",
-           "alphabet", "between", "choose", "contribute", "find", "heard", "melody", "named", "sounding", "stressed",
+           "alphabet", "analysis", "between", "choose", "contribute", "find", "heard", "melody", "named", "sounding", "stressed",
            "sung", "tell", "told", "unlikeness", "warped"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
@@ -76,6 +76,10 @@ SOUND_OF = Manifest("phonetics/sound-of", "1", Contract((IPA.type(),), SAID.type
 SYMBOL_FOR = Manifest("phonetics/symbol-for", "1", Contract((SAID.type(),), IPA.type()))
 IN_WORDS = Manifest("phonetics/in-words", "1", Contract((SAID.type(),), WORDING.type()))
 FROM_WORDS = Manifest("phonetics/from-words", "1", Contract((WORDING.type(),), SAID.type()))
+ANALYSIS = Constructor("phonetics.phonemic-analysis", "1", 0,
+                       "For a language's words: the sounds met, a pair of words for every two sounds that contrast, the "
+                       "rules by which one phoneme is said two ways, and the phonemes.")
+ANALYSED = Manifest("phonetics/analysed", "1", Contract((seq_type(IPA.type()),), ANALYSIS.type()))
 TRANSCRIBED = Manifest("phonetics/transcribed", "1", Contract((IPA.type(),), SOUNDS.type()))
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
 INTONE = Manifest("phonetics/intone", "1", Contract((WAVE.type(),), MELODY.type()))
@@ -239,10 +243,19 @@ class Transcribed:
         return alphabet.parsed(text)
 
 
+class Analysed:
+    """Which sounds of a language contrast and which are one phoneme said two ways, from its transcribed words."""
+
+    manifest = ANALYSED
+
+    def invoke(self, words: Any) -> analysis.Analysis:
+        return analysis.analysed(tuple(words))
+
+
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
-                            InWords, FromWords, Transcribed)))
-    return store.put(Composite("phonetics", "11", tuple(store.put(item) for item in items)))
+                            InWords, FromWords, Transcribed, Analysed)))
+    return store.put(Composite("phonetics", "12", tuple(store.put(item) for item in items)))

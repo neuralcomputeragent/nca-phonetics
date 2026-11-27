@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 
 _CONSONANTS = """
 plosive: bilabial p b, alveolar t d, retroflex ʈ ɖ, palatal c ɟ, velar k ɡ, uvular q ɢ, epiglottal ʡ -, glottal ʔ -
@@ -144,6 +145,7 @@ def _tied(first: frozenset[str], second: frozenset[str]) -> frozenset[str]:
     raise Unknown("these two letters under a tie bar are not one sound of the chart")
 
 
+@lru_cache(maxsize=65536)
 def described(symbol: str) -> frozenset[str]:
     """What one symbol, with its marks, says of its sound."""
     tokens = parsed(symbol)
@@ -166,6 +168,7 @@ class Token:
     levels: tuple[int, ...] = ()
 
 
+@lru_cache(maxsize=65536)
 def parsed(text: str) -> tuple[Token, ...]:
     """A transcription as its sounds, tones and the signs between them, in order. Spaces and brackets are passed over."""
     chars, out, at = plain(text), [], 0
@@ -256,6 +259,7 @@ def _letters_for(terms: frozenset[str]) -> list[tuple[str, frozenset[str]]]:
     return out
 
 
+@lru_cache(maxsize=65536)
 def symbol(terms: frozenset[str]) -> str:
     """The symbol for what is said: the letter that needs the fewest marks, with those marks."""
     unknown = terms - TERMS

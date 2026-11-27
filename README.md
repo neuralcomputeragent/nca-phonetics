@@ -23,6 +23,7 @@ needs only NumPy and the core.
 | `phonetics/symbol-for` | `phonetics.sound-terms` | `phonetics.ipa`: the letter that needs the fewest marks, with those marks |
 | `phonetics/in-words`, `phonetics/from-words` | `phonetics.sound-terms`, or `phonetics.sound-wording` | the other of the two: `voiceless aspirated dental plosive` |
 | `phonetics/transcribed` | `phonetics.ipa`: a transcription | `phonetics.transcribed-sounds`: its sounds, tones and the signs between them in order, each sound with what is said of it |
+| `phonetics/analysed` | a sequence of `phonetics.ipa`: a language's words in transcription | `phonetics.phonemic-analysis`: a pair of words for every two sounds that contrast, the rules by which one phoneme is said two ways (`/s/ is [ʃ] before a close front vowel`), and the phonemes |
 | `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, how many more of each may be asked for, and what an asking costs as a share of what a right answer is worth (0.02 unless stated) | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
@@ -64,6 +65,21 @@ four operations the kernel plans from a wording to its symbol and back. The test
 writing of the chart, every letter by its code point with a phonetician's wording. Of the 22,825 sounds phoneticians
 marked in words of 95 languages (571 different symbols), 99.5% are read as one sound, 0.35% as a run of two (glides
 written as one unit), and 0.11% use signs outside the alphabet (a dot below, a raised s).
+
+## Analysis
+
+`analysis.analysed` takes a language's words in transcription. Two sounds contrast where two words differ in them
+alone. Two sounds that never contrast, never stand in the same surroundings and are near each other by what the
+alphabet says of them are joined as one phoneme when four things hold: one of them is found only where its neighbours
+are of a class the alphabet can name (the fewest terms said of all those neighbours and of none of the other
+sound's); keeping apart so cleanly would happen by chance less than once in twenty for each class tried; the confined
+sound has a reason to be as it is there (it stands at the edge of a word, or what it has and the other lacks is said
+of its neighbours or follows from them: a velar before a velar, a palatal before a front vowel, a nasalized vowel
+before a nasal, a stop let through between sounds that let the air through); and no member of either phoneme
+contrasts with a member of the other. In languages made with one known rule (eight kinds of rule, twenty or more
+languages of 600 words each) it finds that rule and no other every time, and it solves five problems of the kind an
+examiner sets (Korean `s`, Italian `n`, Spanish `d`, the Greek velars, English aspiration). On word lists of a dozen
+or two it says nothing where the evidence does not reach.
 
 ## The listener
 
