@@ -112,14 +112,22 @@ class Around:
         self.heard, self.verdict = [1, 1, 1], None
         self.made = dict.fromkeys(CHARGE, 0)
 
-    def standing(self) -> Standing:
+    def first(self) -> float:
+        """The teller's chance that the fresh sound is the first kind, from what has been heard."""
         answer = self.tell(tuple(self.heard))
-        chances = self.reader.invoke(Joined(answer.chance if answer.choice == FIRST else 1.0 - answer.chance, self.verdict))
+        return answer.chance if answer.choice == FIRST else 1.0 - answer.chance
+
+    def asking(self) -> dict[Hashable, Request]:
+        """Every asking open where the inquiry stands, as far as this asker may make it."""
         asking: dict[Hashable, Request] = {which: Request(NAMED.type(), ((AGAIN.type(), (which, self.heard[which])),), required=frozenset({0}))
                                            for which in HEARING if self.heard[which] < MOST}
         if self.verdict is None:
             asking[PERSON] = Request(VERDICT.type(), ((PUT.type(), 0),), required=frozenset({0}))
-        return Standing(chances, (*self.heard, self.verdict is not None), {name: asking[name] for name in self.open_to if name in asking})
+        return {name: asking[name] for name in self.open_to if name in asking}
+
+    def standing(self) -> Standing:
+        chances = self.reader.invoke(Joined(self.first(), self.verdict))
+        return Standing(chances, (*self.heard, self.verdict is not None), self.asking())
 
     def take(self, asking: Hashable, answer: object) -> None:
         self.made[asking] += 1
@@ -152,10 +160,11 @@ ASKERS = (("one asker over the speakers and the person", (*HEARING, PERSON)), ("
           ("the person only", (PERSON,)), ("nothing to ask", ()))
 
 
-def learn(out: Path, collections: list[Path]) -> None:
-    began = time.monotonic()
+def tabled(collections: list[Path]) -> tuple[list[tuple[int, dict[tuple[int, int, int], Told]]], tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """For every stored trial which kind stands first and, for every count of stretches, the teller's answer as a
+    request meets the trial; and the trials shuffled and cut in three, to practise on, to learn on and to score."""
     tables = []
-    for path in collections:  # for every trial and count of stretches, the teller's answer as a request meets the trial
+    for path in collections:
         apart = np.load(path)["apart"].astype(np.float64)
         for trial in range(apart.shape[1]):
             turned, answers = trial % 2, {}
@@ -167,7 +176,12 @@ def learn(out: Path, collections: list[Path]) -> None:
                         answers[a, b, x] = read(Measured(far, near, (a, b, x)) if turned else Measured(near, far, (a, b, x)))
             tables.append((turned, answers))
     order = np.random.default_rng(0).permutation(len(tables))
-    practice, stream, fresh = (order[k * len(order) // 3:(k + 1) * len(order) // 3] for k in range(3))
+    return tables, tuple(order[k * len(order) // 3:(k + 1) * len(order) // 3] for k in range(3))
+
+
+def learn(out: Path, collections: list[Path]) -> None:
+    began = time.monotonic()
+    tables, (practice, stream, fresh) = tabled(collections)
     person = Person()
     kernel = Kernel([Replayed(), person])
 

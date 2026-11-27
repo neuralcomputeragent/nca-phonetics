@@ -199,6 +199,28 @@ from 2.07 to 0.72 in French (too modest), stays under 1 point in Catalan and Bel
 than 0.3 points. What is paid is level or higher in four languages and 0.19 points lower in German, which asks
 more once it knows it is too sure and gains nothing by it, its record promising 7 points more than is paid.
 
+**Whom to trust, with nothing practised.** `evaluation/whom_to_trust.py` is the one asker with no practice trials:
+the inquiry says what the teller and the person said, and the kernel's `Trust` (`nca.asking`, §76.17) makes the
+chances from it, the teller at a weight that begins at nought, taught only by the person's answers on the trials
+where the frame itself asked for one. On the same 6,800 stored trials it is paid 0.9091 after 1,000 trials and 590
+answers of the person and 0.9163 after 6,800 trials and 1,681 answers (the teller's weight 0.91), against 0.9171
+for the asker whose person was weighed on 6,800 practice trials with names; a decision takes 0.15 ms.
+
+**A person asked only so often, and what the record promises.** `evaluation/what_is_promised.py` adds, each from
+the kernel: a limit of 5 answers of the person a hundred trials, kept by a price on that asking (§76.18); the
+teller as a source apart in three bands of its own chance; `Sureness` beside the names; and each trial's promise,
+what the record says following the rule will be paid, given less the mean by which promises have stood above what
+their last places then held (`Promise`, §76.19). Learned on one half of a language's stored trials with nothing
+practised and scored on the other, at three charges for a stretch, the promise is within 2 points of what is paid
+in 14 of 15 cells of five languages on the speakers kept for choosing (12 for the installed teller with its shipped
+record) and in 10 of 15 on speaker group 18 (9), where the largest miss goes from 7.2 points to 3.1 and what is
+paid is higher than the installed teller's in 12 cells, by 1.2 points in German. It is not within 2 points
+everywhere. What is left of each miss is how far the final chances are from the share right, and the few hundred
+names a language allows place that to about 2.5 points; and once the record is frozen the price no longer moves,
+so the person was asked up to 8.9 times a hundred trials in four cells. Group 18 had been looked at before this
+was built, and no speaker group set aside was scored for it. A decision takes 0.2 ms (1.9 at the 95th
+percentile) and the process 320 MB.
+
 What asking does not buy: with A, B and X all from one speaker and five stretches of each, compared by the heard
 rows, Catalan s/z (0.83), o/u (0.87) and m/n (0.87) and English t/d (0.87) stay under 0.90 while every other pair is
 at 0.95 or above, so in those places the speakers do not keep apart what the corpus writes apart. Across two voices
@@ -431,7 +453,9 @@ installed package, at each charge given; with `kept.npz` by a teller that learns
 followed read from and written to that file. `telling.fit` makes what `telling.npz` holds from trials in which every stretch was heard.
 `evaluation/ask_around.py learn record.npz collection.npz...` learns the record of askings for the speakers and a person on
 such trials and scores it, and `evaluation/ask_around.py run record.npz plan.json audio-folder [seconds]` answers a plan
-from sound with it. `evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
+from sound with it. `evaluation/whom_to_trust.py collection.npz...` is that asker with no practice trials, and
+`evaluation/what_is_promised.py collection.npz...` scores what its record promises on one corpus's stored trials.
+`evaluation/teach_words.py folder deployment` runs the word test through the installed package and prints the
 counts, a digest of the frames heard, the time a clip takes and the memory used. `evaluation/act_on_utterances.py
 folder hear` and then `folder act` run the streams of syllables, and `evaluation/act_through_another_expert.py folder
 deployment` the requests that end in the grid-navigation package's expert, which must be installed beside this one.
