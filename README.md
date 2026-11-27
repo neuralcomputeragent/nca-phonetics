@@ -70,16 +70,32 @@ written as one unit), and 0.11% use signs outside the alphabet (a dot below, a r
 
 `analysis.analysed` takes a language's words in transcription. Two sounds contrast where two words differ in them
 alone. Two sounds that never contrast, never stand in the same surroundings and are near each other by what the
-alphabet says of them are joined as one phoneme when four things hold: one of them is found only where its neighbours
-are of a class the alphabet can name (the fewest terms said of all those neighbours and of none of the other
-sound's); keeping apart so cleanly would happen by chance less than once in twenty for each class tried; the confined
-sound has a reason to be as it is there (it stands at the edge of a word, or what it has and the other lacks is said
-of its neighbours or follows from them: a velar before a velar, a palatal before a front vowel, a nasalized vowel
-before a nasal, a stop let through between sounds that let the air through); and no member of either phoneme
-contrasts with a member of the other. In languages made with one known rule (eight kinds of rule, twenty or more
-languages of 600 words each) it finds that rule and no other every time, and it solves five problems of the kind an
-examiner sets (Korean `s`, Italian `n`, Spanish `d`, the Greek velars, English aspiration). On word lists of a dozen
-or two it says nothing where the evidence does not reach.
+alphabet says of them may be one phoneme: one of them is then found only where its neighbours are of a class the
+alphabet can name (the fewest terms said of all those neighbours and of none of the other sound's), stated in the
+plainest words that fit: `/t/ is [t͡ʃ] before a close front vowel`, `/i/ is [i̥] between a voiceless sound and a
+voiceless sound`, `/l/ is [ɾ] before a vowel`.
+
+Whether they are joined is a matter of odds. The ways the meetings of the two could have been dealt out stand against
+the classes tried and against how likely the change is beforehand. A change with a reason in its surroundings is
+looked for in few places: a consonant made on the palate before a front vowel, a nasalized vowel after a nasal, a
+stop let through after a sound that lets the air through or ending in friction before a close vowel, a velar after a
+vowel that is not front, a liquid with its own way before a vowel, what a sound gains for standing first or last in
+a word. A change without one needs a hundred times the evidence for every pair, and an obstruent does not change its
+manner, voicing or part of the mouth without one at all. Pairs that change alike under one rule are one rule and
+their evidence counts together, which is how fifteen words settle that `t`, `s` and `z` are each said further back
+before `i` when no pair could settle it alone. Two more sounds of the same kind that differ in just that way where
+the rule does not hold speak against it: Russian `tʲ` at the end of a word shows that the consonants are not
+palatalized by the vowel after them, so it is the vowel that follows from the consonant. A sound is a way of saying
+the nearest phoneme the rule allows, a phoneme has one way in one place, and one said three ways has as its home the
+way met in the most surroundings.
+
+In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
+rule and no other every time. `tests/test_analysis_problems.py` holds 23 problems of the kind a first course sets,
+on lists of 12 to 44 words, which it solves. It was mended on them: set unseen, it solved 3 of the first thirteen,
+and 7 of the next twelve after the mending that the thirteen brought. Two of those twelve it still gets wrong: in a
+Turkish list where `k` and `ɡ` happen never to share a place it joins them, and it takes the first half of a German
+diphthong for a short way of saying the long vowel. It reads only the sound before and the sound after, so a vowel
+that follows from the next syllable's vowel, or a diphthong that changes as a whole, is beyond it.
 
 ## The listener
 
