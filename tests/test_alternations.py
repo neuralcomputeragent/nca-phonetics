@@ -334,3 +334,10 @@ def test_a_sound_is_made_unlike_a_later_sound_of_its_own_kind() -> None:
                                           "mapi=boat la-mapi=no-boat deku=rock na-deku=no-rock rupin=star tesko=hill"))
     assert found is not None and parts(found, "no") == ["na"]
     assert found.said(["no", "star"]) == "l a r u p i n" and found.said(["no", "hill"]) == "n a t e s k o"
+
+
+def test_a_sound_at_the_edge_of_a_part_that_the_words_show_one_way_only() -> None:
+    found = alternations.underlying(words("ʔata=father sin-ata=their-father ʔilu=house sin-ilu=their-house ʔoru=dog sin-oru=their-dog kira=knife "
+                                          "sin-kira=their-knife tabo=rope sin-tabo=their-rope sin-uma=their-field ʔeni=mother"))
+    assert found is not None and parts(found, "father", "mother", "field") == ["ata", "eni", "uma"]  # the sound is put in, not underneath
+    assert found.said(["field"]) == "ʔ u m a" and found.said(["their", "mother"]) == "s i n e n i"

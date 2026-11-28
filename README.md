@@ -307,6 +307,12 @@ a liquid when a nasal follows), which the statement of what a sound loses had le
 have tiers. The eighth set then gives 8. One more thing was found on the way: where two classes were equally
 plain, which was tried first followed the order of a set, which Python changes from run to run, so one answer in
 the seventh set changed with it. Ties are now broken by name, and the figures here are the same under any seed.
+
+A sound at the edge of a part that the words show one way only is settled by the rest of the words: where a rule
+puts a sound in and the sound stands nowhere else, it is not underneath in a part met only with it; where a rule
+drops a sound and nothing ever stands in surroundings of the sort the sound stands in, a part met only without
+it has it. Of accounts otherwise alike, the one with fewer sounds underneath is kept (a glottal stop before every
+vowel that begins a word is put in, not underneath and dropped after a prefix). The eighth set then gives 9.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and

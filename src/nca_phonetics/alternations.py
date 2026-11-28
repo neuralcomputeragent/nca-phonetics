@@ -483,7 +483,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                         key=lambda some: len({(where(rule), changed(item, rule)) for item, rule in some.items()}))
             rules = list({(where(rule), changed(item, rule)): rule for item, rule in taken.items()}.values())
             reasons = sum(reasoned(item, rule) for item, rule in taken.items())
-            weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), -sum(map(_weak, rules)), *map(sum, zip(*map(_told, taken.values()))),
+            weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), -sum(map(_weak, rules)), -sum(map(bool, has.values())), *map(sum, zip(*map(_told, taken.values()))),
                              -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values())), taken, has, offered, ahead))
 
     def answered(stated: dict[Item, Rule], has: dict[tuple[str, int], str], ahead: set[Item]) -> Underlying | None:
@@ -517,6 +517,35 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                         mine = places[(name, within)]
                         if under[name][within] == rule.there and len(mine) == 1 and all(_holds(rule, place) for place in mine[rule.there]):
                             under[name][within] = rule.elsewhere
+        for rule in taken:  # a sound that stands only where a rule puts it in is not underneath at the edge of a part
+            if not rule.elsewhere and rule.there and not rule.under and rule.also is None and all(_holds(rule, place) for place in around[rule.there]):
+                for name in frames:
+                    for edge in {0, len(under[name]) - 1} if len(under[name]) > 1 else ():
+                        if under[name][edge] == rule.there and len(places[(name, edge)]) == 1:
+                            under[name][edge] = ZERO
+        for rule in taken:  # a sound dropped where a rule looks out of a part: a part met only there has it, if nothing ever stands in its stead
+            back, on = rule.before is not None or rule.behind is not None, rule.after is not None or rule.beyond is not None
+            if rule.there != ZERO or not rule.elsewhere or rule.under or rule.also is not None or rule.last is not None or back == on:
+                continue
+            stands = {(_sort(place[1]), _sort(place[2])) for place in around[rule.elsewhere]}
+            if not stands or stands & {(_sort(place[1]), _sort(place[2])) for place in around[ZERO]}:
+                continue  # somewhere nothing stands where the sound does: a part may be without it
+            for name in frames:
+                edge = 0 if back else len(under[name]) - 1
+                if not under[name] or not under[name][edge] or len(places[(name, edge)]) > 1 or not any(
+                        _sort(place[2 if back else 1]) == _sort(under[name][edge]) for place in around[rule.elsewhere]):
+                    continue
+                met_in = []
+                for parts, names in given:
+                    said_so = [sound for part in parts for sound in part]
+                    for number, mine in enumerate(names):
+                        if mine == name:
+                            at = sum(map(len, parts[:number])) + (0 if back else len(parts[number]))
+                            left, right = [EDGE, EDGE, *said_so[:at]], [*said_so[at:], EDGE, EDGE]
+                            met_in.append((left[-2], left[-1], right[0], right[1], tuple(reversed(said_so[:at])), tuple(said_so[at:]),
+                                           (back and number > 0, on and number < len(names) - 1)))
+                if met_in and all(_holds(rule, place) for place in met_in):
+                    under[name].insert(0 if back else len(under[name]), rule.elsewhere)
         rules = list(dict.fromkeys([*taken, *_widened(taken, around, deep)]))
         answer = Underlying({name: tuple(sound for sound in sounds if sound) for name, sounds in under.items()}, tuple(rules))
         return answer if all(answer.said(names) == " ".join(sound for part in parts for sound in part) for parts, names in given) else None
