@@ -213,20 +213,30 @@ places where the alternating sound is said the second way must be of a class tha
 of, in any word. A stem that keeps `t` between vowels is what refutes "`t` is voiced between vowels". A sound
 dropped is an alternation with nothing (it is underneath, and said as nothing where no kept instance of it stands);
 a sound put in has nothing underneath, and its place must be one that no two sounds standing together anywhere are
-of. A vowel that alternates with a vowel where no class of its neighbours says why may take after the vowel before
-it, whatever consonants stand between. Of the accounts that stand, the one that states all the alternations with
-the fewest places is taken, so a pair that no stem settles goes the way of the pairs beside it; then the one whose
-changes have their reasons; then the one in the plainer words. A rule shared by several sounds reaches the other
-sounds of the plainest class it is true of, where the change gives a sound the language has. The answer is
-checked: every word given, said from its parts' underlying forms by the rules, must come back, and a rule that
-waits on another's outcome gets it. Where no account stands the answer is nothing.
+of. Two sounds of a kind that alternate where no class of their neighbours says why may follow the last of their
+kind before, whatever stands between: a vowel takes after the vowel before it, and a liquid is made unlike the
+liquid before it (`-alis`, `-aris` after a stem with an `l`). The ways a part is said are laid along one another
+by the laying that changes least, so a suffix said `s`, `z` and `ɪz` is a vowel put in and a `z` said voiceless.
+Of two alternating sounds some parts may have the one underneath and others the other, with a rule each way (an
+obstruent takes the voicing of the next). Of the accounts that stand, the one that states all the alternations
+with the fewest places is taken, so a pair that no stem settles goes the way of the pairs beside it; then the one
+whose changes have their reasons; then the one in the plainer words. A class is stated by what names the reason:
+what the sound gains there, or loses there when it is made unlike its neighbour. A rule shared by several sounds
+reaches the other sounds of the plainest class it is true of, where the change gives a sound the language has. The
+answer is checked: every word given, said from its parts' underlying forms by the rules, must come back, a rule
+that waits on another's outcome gets it, and accounts are tried in the order of their worth until one does. Where
+none does, or the words contradict one another, the answer is nothing.
 
-Two sets of twelve problems were each written whole, with new words of the same parts as tests, and run once. The
-first, run on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
-beforehand (the same set afterwards: 12). The second, on the module as it is: 10 of 12, where 9 was said. Not
-reached: a part said three ways of which one adds a sound (`s`, `z`, `ɪz`), and a cause anywhere earlier in the
-word (`-alis`, `-aris` after a stem with an `l`). Not tried: rules that must apply in an order other than each on
-the other's outcome, tone, stress, and words not cut into their parts.
+Three sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
+The first, on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
+beforehand. The second, of my own devising like the first: 10 of 12, where 9 was said. The third, from the
+repertoire courses draw on: 5 of 12, where 9 was said, and two of the five were right by their tests and not by
+their rules. Run again on the module as it is, the three sets give 12, 12 and 6 (one of the third's problems had a
+word that contradicted its key; corrected, it is solved). Not reached: a cause that is itself changed or dropped
+by another rule (a vowel raised before a voiced consonant that is then said voiceless; a nasal that takes the
+place of a stop that is then dropped), which wants a rule's surroundings stated in what is underneath; a cause
+later in the word; a class of two terms on each side at once. Not tried: tone, stress, and words not cut into
+their parts.
 
 ## Writing down
 

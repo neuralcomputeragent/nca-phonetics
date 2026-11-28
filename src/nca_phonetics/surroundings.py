@@ -2,7 +2,7 @@
 one phoneme is said a second way, by the sounds beside it, the sounds beyond those, or two such places."""
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import combinations
@@ -26,8 +26,8 @@ class Rule:
     (the edge of a word is the class ``edge``), ``elsewhere`` in every other place. With ``either`` the two classes
     are one and the same, and it is enough that the sound before or the sound after is of it. ``behind`` and
     ``beyond`` are classes of the sound before the one before and of the sound after the one after, ``also`` is a
-    second place where the phoneme is said the same way, and ``last`` is a class of the vowel before, whatever
-    consonants stand between."""
+    second place where the phoneme is said the same way, and ``last`` is a class of the last sound before that is of
+    the kind ``tier`` names (the vowel before, the liquid before), whatever stands between."""
 
     elsewhere: str
     there: str
@@ -38,6 +38,7 @@ class Rule:
     beyond: frozenset[str] | None = None
     also: Rule | None = None
     last: frozenset[str] | None = None
+    tier: str = "vowel"
 
     def __str__(self) -> str:
         return f"/{self.elsewhere}/ is [{self.there}] {self.place()}"
@@ -70,7 +71,7 @@ class Rule:
         if self.behind is not None:
             place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"{named(self.behind)} stands before the sound before")
         if self.last is not None:
-            place += (" where " if place else "where ") + f"the vowel before is {named(self.last)}"
+            place += (" where " if place else "where ") + f"the {self.tier} before is {named(self.last)}"
         return place if self.also is None else f"{place}, or {self.also.place()}"
 
     def terms(self) -> int:
@@ -78,9 +79,14 @@ class Rule:
         mine = sum(len(wanted) for wanted in (self.before, self.after, self.behind, self.beyond, self.last) if wanted is not None)
         return mine + (self.also.terms() if self.also is not None else 0)
 
-    def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None, last: str | None = None) -> bool:
+    def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None,
+              last: str | Sequence[str] | None = None) -> bool:
         """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them and the
-        vowel before count where the rule names them and they are given; one not given is taken to fit."""
+        last sound of the rule's kind before count where the rule names them and they are given; one not given is
+        taken to fit. ``last`` is that sound, or the sounds before the place, the nearest first, for the rule to
+        find it among (the edge of the word where there is none)."""
+        if self.last is not None and last is not None and not isinstance(last, str):
+            last = next((sound for sound in last if self.tier in _of(sound)), EDGE)
         fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
         far = all(wanted is None or neighbour is None or wanted <= _of(neighbour)
                   for wanted, neighbour in ((self.behind, behind), (self.beyond, beyond), (self.last, last)))
@@ -217,7 +223,8 @@ def _far(root: str, there: str, mine: set[Wide], other: set[Wide], both: bool = 
     term of each neighbour and one of a sound beyond. Either sound may be nothing (a sound dropped or put in)."""
     # A term the sound itself gains is the likelier reason, and is tried first.
     gained = alphabet.described(there) - alphabet.described(root) if root and there else frozenset()
-    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, _rank(frozenset({term}))))
+    lost = alphabet.described(root) - alphabet.described(there) if root and there else frozenset()  # then what it loses: a sound made unlike another
+    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, term not in lost, _rank(frozenset({term}))))
               for at in range(4)]
     theirs = [[_of(place[at]) for at in range(4)] for place in other]
     for far in (3, 0):

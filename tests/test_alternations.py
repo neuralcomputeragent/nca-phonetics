@@ -1,7 +1,6 @@
 """Underlying forms held against problems of the kinds a first course sets, each with a known answer."""
 from __future__ import annotations
 
-import pytest
 from nca.abi import Request, seq_type
 from nca.kernel import Kernel
 from nca.objects import Store
@@ -90,9 +89,43 @@ def test_two_rules_apply_one_on_the_outcome_of_the_other() -> None:
     assert found.said(["water"]) == "v e s i" and found.said(["water", "of"]) == "v e t e n"
 
 
-@pytest.mark.parametrize("text", ["kat-s=cat-s dɔɡ-z=dog-s bʌs-ɪz=bus-s roz-ɪz=rose-s", "pa-t=x-y pa-k=x-y pa-t=z-y pa-k=z-y"])
-def test_where_no_account_stands_there_is_no_answer(text: str) -> None:
-    assert alternations.underlying(words(text)) is None
+def test_a_part_said_three_ways_of_which_one_adds_a_sound() -> None:
+    found = alternations.underlying(words("kat-s=cat-s dɔɡ-z=dog-s bʌs-ɪz=bus-s roz-ɪz=rose-s kap-s=cap-s bel-z=bell-s dɪʃ-ɪz=dish-s ti-z=tea-s "
+                                          "lip=lip pen=pen fɪʃ=fish"))
+    assert found is not None and parts(found, "s") == ["z"]
+    assert sorted(map(alternations.worded, found.rules)) == ["/z/ is [s] after a voiceless sound", "[ɪ] is put in between a sibilant sound and a consonant"]
+    assert [found.said([stem, "s"]).replace(" ", "") for stem in ("lip", "pen", "fish")] == ["lips", "penz", "fɪʃɪz"]
+
+
+def test_a_sound_is_unlike_the_last_of_its_kind_before() -> None:
+    found = alternations.underlying(words("nav-alis=ship-like sol-aris=sun-like lun-aris=moon-like mort-alis=death-like reɡ-alis=king-like "
+                                          "popul-aris=people-like milit-aris=soldier-like fat-alis=fate-like vit=life stel=star"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules] == ["/l/ is [r] where the liquid before is a lateral sound"]
+    assert found.said(["life", "like"]) == "v i t a l i s" and found.said(["star", "like"]) == "s t e l a r i s"
+
+
+def test_some_parts_have_the_one_sound_underneath_and_others_the_other() -> None:
+    found = alternations.underlying(words("kut=well kud-ban=well-in kut-tol=well-from haːz=house haːz-ban=house-in haːs-tol=house-from "
+                                          "rab=prisoner rab-ban=prisoner-in rap-tol=prisoner-from lap=sheet lab-ban=sheet-in lap-tol=sheet-from "
+                                          "kut-nak=well-to haːz-nak=house-to lap-nak=sheet-to rab-nak=prisoner-to zab=oat"))
+    assert found is not None and parts(found, "well", "house", "prisoner", "sheet") == ["kut", "haːz", "rab", "lap"]
+    assert found.said(["oat", "from"]) == "z a p t o l" and found.said(["oat", "to"]) == "z a b n a k"
+
+
+def test_a_sound_made_unlike_its_neighbour_is_stated_by_what_it_loses() -> None:
+    found = alternations.underlying(words("ɣo-tɛm-a=to-cut-end ko-ruɣ-a=to-cook-end ɣo-kor-a=to-grow-end ko-niin-a=to-finish-end ɣo-t͡ʃin-a=to-burn-end "
+                                          "ko-mɛɲ-a=to-know-end ɣo-kuu-a=to-die-end ko-rɛr-a=to-raise-end tar-a=count-end ɣor-a=buy-end"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules] == ["/k/ is [ɣ] where a voiceless sound follows the sound after"]
+
+
+def test_words_that_contradict_one_another_have_no_answer() -> None:
+    assert alternations.underlying(words("ʃi=four bʃi-ɡu=four-nine bʃi-ta=four-two ʃi-ta=four-two")) is None
+
+
+def test_where_no_account_stands_there_is_no_answer() -> None:
+    assert alternations.underlying(words("pa-t=x-y pa-k=x-y pa-t=z-y pa-k=z-y")) is None
 
 
 def test_the_kernel_finds_underlying_forms_and_says_a_word_of_the_parts() -> None:
