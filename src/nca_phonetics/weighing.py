@@ -64,21 +64,30 @@ def _where(rule: Rule) -> str:
     return rule.place()
 
 
+def _syllable(rule: Rule) -> int:
+    """Whether two places joined are the edge of a syllable, which the classes have no one word for: alike but that
+    one names the edge of a word and the other a consonant. 1 where that is the neighbour itself (at the end of a
+    word, or before a consonant), 2 where it is the sound beyond a neighbour (before a nasal that ends a syllable),
+    0 where the two places are not so."""
+    if rule.also is None or any(part.last is not None or part.either for part in (rule, rule.also)):
+        return 0
+    apart = [slot for slot in ("behind", "before", "after", "beyond") if getattr(rule, slot) != getattr(rule.also, slot)]
+    if len(apart) != 1 or {frozenset(getattr(part, apart[0]) or ()) for part in (rule, rule.also)} != {frozenset({"edge"}), frozenset({"consonant"})}:
+        return 0
+    return 1 if apart[0] in ("before", "after") else 2
+
+
 def _places(rule: Rule) -> int:
-    """How many places a rule states: two where two are joined, but for the end of a syllable (at the end of a word,
-    or before a consonant) and its beginning, each one place that the classes have no one word for."""
-    if rule.also is None:
-        return 1
-    sides = [{frozenset(part.before or ()) for part in (rule, rule.also)}, {frozenset(part.after or ()) for part in (rule, rule.also)}]
-    bare = all(part.behind is None and part.beyond is None and part.last is None and not part.either for part in (rule, rule.also))
-    return 1 if bare and sorted(sides, key=len) == [{frozenset()}, {frozenset({"edge"}), frozenset({"consonant"})}] else 2
+    """How many places a rule states: two where two are joined, but for the edge of a syllable, which is one."""
+    return 1 if rule.also is None or _syllable(rule) else 2
 
 
 def _strain(rule: Rule) -> int:
     """How far a rule is from the plainest kind, in the order of trust: one class of what is said; one class where
-    two parts meet, or of what is underneath; a statement with a sound beyond a neighbour, of what is said and then of
-    what is underneath; two places joined, likewise."""
-    return (4 if _places(rule) > 1 else 2 if rule.behind is not None or rule.beyond is not None else 0) + (rule.under or rule.joint)
+    two parts meet, or of what is underneath, or a neighbour that ends a syllable; a statement with a sound beyond a
+    neighbour, of what is said and then of what is underneath; two places joined, likewise."""
+    far = 1 if _syllable(rule) == 2 else 2 if rule.behind is not None or rule.beyond is not None else 0
+    return (4 if _places(rule) > 1 else far) + (rule.under or rule.joint)
 
 
 def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
@@ -143,7 +152,7 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
         if len(some) < 2:
             continue
         common = frozenset.intersection(*(_of(rule.elsewhere) for rule in some))
-        for term in sorted(common, key=lambda term: _rank(frozenset({term}))):
+        for term in sorted(common, key=lambda term: (_rank(frozenset({term})), term)):
             more = [sound for sound in around if sound and sound not in have and term in _of(sound) and _changed(sound, change) in around.keys() - {sound}]
             if not any(kept(some[0], sound) for sound in more):
                 out += [replace(some[0], elsewhere=sound, there=_changed(sound, change) or ZERO) for sound in more]
@@ -160,7 +169,7 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
             return next((there for there in (_changed(sound, _steps(rule.there, rule.elsewhere)) for rule in near) if there), None)
 
         able = {sound: there for sound in around if sound and sound not in have and (there := image(sound)) not in (None, sound)}
-        plainest = next((term for term in sorted(common, key=lambda term: _rank(frozenset({term})))  # the plainest class none of which stands there unchanged
+        plainest = next((term for term in sorted(common, key=lambda term: (_rank(frozenset({term})), term))  # the plainest class none of which stands there unchanged
                          if not any(kept(some[0], sound) for sound in able if term in _of(sound))), None)
 
         def borne(sound: str, there: str) -> bool:

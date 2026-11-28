@@ -320,3 +320,17 @@ def test_changes_alike_are_stated_of_the_place_true_of_their_class() -> None:
                                           "kun-la=dog-at mat=bed mat-a=bed-of mat-la=bed-at port-a=gate-of rent=hook"))
     assert found is not None and "/p/ is dropped between a consonant and a consonant" in [alternations.worded(rule) for rule in found.rules]
     assert found.said(["gate", "at"]) == "p o r l a" and found.said(["bed", "at"]) == "m a t l a"  # t stands before a consonant after a vowel
+
+
+def test_a_neighbour_that_ends_a_syllable_is_one_place() -> None:
+    found = alternations.underlying(words("pin=pen pen-a=pen-of pin-ta=pen-at tim=time tem-a=time-of tim-ta=time-at lin=flax lin-a=flax-of "
+                                          "lin-ta=flax-at sel=sun sel-a=sun-of sel-ta=sun-at mit=tea mit-a=tea-of kem-a=horn-of"))
+    assert found is not None and parts(found, "pen", "flax") == ["pen", "lin"]
+    assert found.said(["horn"]) == "k i m" and found.said(["horn", "at"]) == "k i m t a"
+
+
+def test_a_sound_is_made_unlike_a_later_sound_of_its_own_kind() -> None:
+    found = alternations.underlying(words("kisa=fish na-kisa=no-fish kima=bird la-kima=no-bird tano=tree la-tano=no-tree solu=sun na-solu=no-sun "
+                                          "mapi=boat la-mapi=no-boat deku=rock na-deku=no-rock rupin=star tesko=hill"))
+    assert found is not None and parts(found, "no") == ["na"]
+    assert found.said(["no", "star"]) == "l a r u p i n" and found.said(["no", "hill"]) == "n a t e s k o"

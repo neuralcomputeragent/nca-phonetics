@@ -259,11 +259,11 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                 if all(place[side] == first for place in mine) and not any(place[side] == first for place in other):
                     out.insert(0, Rule(first, second, *((frozenset({SAME}), None) if side == 1 else (None, frozenset({SAME})))))
             both = (_of(second) | _of(first)) - (_of(second) & _of(first)) - set(TIERS) if first and second else set()
-            gained = sorted(both, key=lambda term: (term not in _of(second), _rank(frozenset({term}))))  # what the sound gains, then what it loses
+            gained = sorted(both, key=lambda term: (term not in _of(second), _rank(frozenset({term})), term))  # what the sound gains, then what it loses
             for tier, onward in product((*TIERS, *gained), (False, True)) if mine and not out and first and second else ():
                 if tier not in TIERS and tier not in _of(second) and wide(first, second, mine, other):
                     continue  # what the sound loses is told nearer by a sound beyond a neighbour
-                if tier in _of(second) or tier in gained:
+                if tier in _of(second) or tier in gained or tier in _of(first):  # of the kind before the change or after it
                     nearest = [{next((sound for sound in place[5 if onward else 4] if tier in _of(sound)), EDGE) for place in some} for some in (mine, other)]
                     if tier in TIERS:
                         out = [Rule(first, second, None, None, last=terms, tier=tier, onward=onward) for terms in _classes(*nearest)[0]]
@@ -302,7 +302,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
         for first in sorted(kind):
             def stated(over: str | None) -> dict[Item, Seen]:
                 items = {}
-                for second in kind - {first}:
+                for second in sorted(kind - {first}):
                     mine, skip = met(kind, second), over if second != over else None
                     other = around[first] | set().union(*(met(more, third) for more in kinds if first in more for third in more - {first, second}
                                                           if more != kind or third != skip))
@@ -318,7 +318,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                 if rules:
                     out.append(({place: first for place in where}, {**{item: seen for item, seen in out[-1][1].items() if item[2] not in like},
                                                                     **{(kind, first, second): (rules, [], met(kind, second), set(around[first]), None)
-                                                                       for second in like}}, None))
+                                                                       for second in sorted(like)}}, None))
             if len(kind) > 2 and not all(easy for easy, *_ in out[-1][1].values()):
                 out += [({place: first for place in where}, stated(over), (kind, first, over)) for over in sorted(kind - {first})]
         if len(kind) == 2 and ZERO not in kind and 2 <= len(where) <= SPLIT:

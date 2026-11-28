@@ -295,9 +295,19 @@ that the words hold (`e` long where `a`, `o` and `u` are, long vowels being met;
 are voiceless). Changes alike in several sounds, stated of one place where another sound of their class stands
 unchanged, are stated of the narrower place that sound is not in (`p` and `k` dropped between two consonants, not
 "before a consonant", since `t` stands before a consonant after a vowel), and so reach that sound too. The seven
-sets then give 12, 12, 11, 11, 12, 8 and 9. Not reached in the seventh: a part said twice, a vowel put in that
-copies the vowel before, and a nasal before voiced stops at the beginning of a word, which the words given also
-allow to be a nasal dropped after a prefix. Stress is not tried.
+sets then give 12, 12, 11, 11, 12, 8 and 8. Not reached in the seventh: a part said twice, a vowel put in that
+copies the vowel before, a stop put in between a nasal and a liquid (right by its tests), and a nasal before
+voiced stops at the beginning of a word, which the words given also allow to be a nasal dropped after a prefix.
+
+An eighth set, run once on 0.31.0: 6 of 12, as said beforehand, so first runs are 6, 10, 5, 6, 8, 3, 5, 6: half
+of 96, and the general statements have not yet moved that. Two things its misses showed were added: a neighbour
+that ends a syllable (before a nasal at the end of a word, or before a nasal and a consonant) is one place, as the
+end of a syllable itself is; and a sound may lose its own kind before a later sound of that kind (a nasal said as
+a liquid when a nasal follows), which the statement of what a sound loses had left out for the four kinds that
+have tiers. The eighth set then gives 8. One more thing was found on the way: where two classes were equally
+plain, which was tried first followed the order of a set, which Python changes from run to run, so one answer in
+the seventh set changed with it. Ties are now broken by name, and the figures here are the same under any seed.
+Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most

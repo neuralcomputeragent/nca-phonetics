@@ -224,7 +224,7 @@ def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]], twice: bool 
         yield (terms, None, False), tried
     found = len(after) + len(before)
     if not after and not before:
-        beside = sorted(frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}, key=lambda term: _rank(frozenset({term})))
+        beside = sorted(frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}, key=lambda term: (_rank(frozenset({term})), term))
         tried += len(beside)
         one = [term for term in beside if not any(term in _of(a) | _of(b) for a, b in other)][:MOST]
         for term in one:
@@ -239,8 +239,8 @@ def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]], twice: bool 
             for terms in sorted((terms for terms in two if not any(beside_all(terms, other))), key=_rank)[:MOST]:
                 found += 1
                 yield (terms, terms, True), tried
-    left = sorted(frozenset.intersection(*(_of(a) for a, _ in mine)), key=lambda term: _rank(frozenset({term})))
-    right = sorted(frozenset.intersection(*(_of(b) for _, b in mine)), key=lambda term: _rank(frozenset({term})))
+    left = sorted(frozenset.intersection(*(_of(a) for a, _ in mine)), key=lambda term: (_rank(frozenset({term})), term))
+    right = sorted(frozenset.intersection(*(_of(b) for _, b in mine)), key=lambda term: (_rank(frozenset({term})), term))
     each = 0
     for a_term in left:
         for b_term in right:
@@ -268,7 +268,7 @@ def _far(root: str, there: str, mine: set[Wide], other: set[Wide], both: bool = 
     gained = alphabet.described(there) - alphabet.described(root) if root and there else frozenset()
     gained = gained.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if gained & mine))  # or kin to what it gains
     lost = alphabet.described(root) - alphabet.described(there) if root and there else frozenset()  # then what it loses: a sound made unlike another
-    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, term not in lost, _rank(frozenset({term}))))
+    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, term not in lost, _rank(frozenset({term})), term))
               for at in range(4)]
     theirs = [[_of(place[at]) for at in range(4)] for place in other]
     for far in (3, 0):
