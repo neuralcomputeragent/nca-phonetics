@@ -10,17 +10,11 @@ from importlib.resources import files
 from typing import NamedTuple
 
 from . import alphabet
-from .surroundings import _SCALED, EDGE, Rule, Wide, _classes, _of, heard
+from .surroundings import _SCALED, EDGE, KIN, Rule, Wide, _classes, _of, heard
 
 AT_END = frozenset({"voiceless", "no audible release", "glottalized", "velarized", "velarized or pharyngealized", "long"})
 AT_START = frozenset({"aspirated"})
 """What a sound may gain for standing last or first in a word."""
-KIN = ((frozenset({"front", "near-front"}), frozenset({"palatal", "alveolo-palatal", "labial-palatal", "palatalized", "advanced"})),
-       (frozenset({"back", "near-back"}), frozenset({"velar", "labial-velar", "uvular", "pharyngeal", "velarized", "pharyngealized",
-                                                     "velarized or pharyngealized", "retracted"})),
-       (frozenset({"rounded"}), frozenset({"bilabial", "labiodental", "labial-velar", "labial-palatal", "labialized"})))
-"""A vowel's frontness, backness and rounding are the gestures of a consonant's palatal, velar and labial places:
-what is said of a neighbour in a vowel's words is a reason for what a sound gains in a consonant's, and the other way."""
 Step = tuple[frozenset[str], frozenset[str]]
 Lesson = tuple[Step, str, frozenset[str]]
 """What one solved problem shows about a change: a step of it (what is lost and what gained on one scale of the chart,

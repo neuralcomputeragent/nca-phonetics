@@ -160,8 +160,8 @@ at the end of a word, which is stated as voicing gained before a voiced sound.
 
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
 rule and no other every time. The book's 47 problems are lists of 11 to 44 words. With the sounds named all 47 are
-solved, also when a problem's own key is held out of the lessons. With no sound named 40 are solved, 31 of them from
-the lessons of the other problems alone; the other nine each rest on a step that no other key shows (a vowel long
+solved, also when a problem's own key is held out of the lessons. With no sound named 40 are solved, 33 of them from
+the lessons of the other problems alone; the other seven each rest on a step that no other key shows (a vowel long
 before a voiced sound, a nasal made a plosive at the beginning of a word). The seven it does not solve join or
 leave apart a sound on too few words. Two problems are not in the book because no class of the neighbours states
 their rule (Northern Italian `z` between vowels or before a voiced consonant; Canadian raising, which follows from
@@ -249,19 +249,30 @@ sound the rule makes it from (a stem met only as `leta` after a vowel is `deta` 
 `d` is said as after a vowel); within a part it is left as said. A sound that has every class shared by the
 sounds changed in one place is changed as the nearest of them is, even where the outcome is a sound not met.
 
-Four sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
+Accounts are weighed in this order: the fewest places (two places joined count as two, unless they are the end of
+a syllable: the end of a word, or before a consonant); the most changes that have their reasons; the least strained
+rules, in the order of trust (one class of what is said; one class where two parts meet, or of what is underneath;
+a statement with a sound beyond a neighbour; two places joined); then plain words. Changes alike in several sounds
+are one rule: where their plain statements do not agree on a place, one statement is looked for that is true of
+them all together, among the sounds underneath too (three vowels said through the nose "before a nasal consonant
+where the sound after ends the word, by the sounds underneath", and so a fourth vowel not among those that
+alternate). A rule may hold only where the sound and the neighbour it names belong to different parts ("/t/ is
+[t͡ʃ] before a close vowel, where two parts meet", a stem's own `ti` left alone). An account whose words do not
+come back is tried again with one of its rules stated in another of its places before the next account is.
+
+Five sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
 The first, on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
 beforehand. The second, of my own devising like the first: 10 of 12, where 9 was said. The third, from the
 repertoire courses draw on: 5 of 12, where 9 was said, and two of the five were right by their tests and not by
-their rules. The fourth, from the same repertoire, after the module had been taught what the third wanted: 6 of
-12, where 7 was said, the six right by their rules too. Run again on the module as it is, the four sets give 12,
-12, 11 and 11 (one of the third's problems had a word that contradicted its key, set right after its first run).
-The two still missed are each answered by an account that gives every word and test back but is not the key's: a
-prefix of two sounds said as one before a vowel (the prefix underneath as it is said before a vowel, and a vowel
-put in), and a vowel put in before a consonant then said as a vowel (the vowel underneath, and dropped). In both
-the words given do not refute the other account, and what would choose rightly is knowing which change is the
-natural one. A vowel raised before a voiced consonant that is then said voiceless is right by its tests through a
-rule that is an accident of the words given. Not tried: tone, stress, and words not cut into their parts.
+their rules. The fourth and fifth, from the same repertoire, each after the module had been taught what the set
+before wanted: 6 of 12, where 7 was said, and 8 of 12, where 7 was said, right by their rules too. Run again on the
+module as it is, the five sets give 12, 12, 11, 11 and 12 (one of the third's problems had a word that
+contradicted its key, set right after its first run). The two still missed are each answered by an account that
+gives every word and test back but is not the key's: a prefix of two sounds said as one before a vowel (the prefix
+underneath as it is said before a vowel, and a vowel put in), and a vowel put in before a consonant then said as a
+vowel (the vowel underneath, and dropped). In both the words given do not refute the other account. A vowel
+raised before a voiced consonant that is then said voiceless is right by its tests through a rule that is an
+accident of the words given. Not tried: tone, stress, and words not cut into their parts.
 
 ## Writing down
 

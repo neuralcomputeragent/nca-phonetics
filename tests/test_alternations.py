@@ -9,7 +9,7 @@ from nca.thinking import through
 from nca.workspace import Workspace
 
 from nca_phonetics import CUT, GLOSS, IPA, UNDER, alternations
-from nca_phonetics.surroundings import Rule
+from nca_phonetics.surroundings import Rule, heard
 
 
 def words(text: str) -> list[tuple[str, str]]:
@@ -195,6 +195,50 @@ def test_a_sound_of_every_class_the_changed_sounds_share_is_changed_as_the_neare
                                           "ked-a=cut-now bis-a=turn-now vut-a=return-now"))
     assert found is not None and "/d/ is [d͡ʒ] before a front vowel" in map(alternations.worded, found.rules)
     assert [found.said([verb, "did"]).replace(" ", "") for verb in ("turn", "return", "cut", "hit")] == ["biʃi", "vut͡ʃi", "ked͡ʒi", "tubi"]
+
+
+def test_a_rule_may_hold_only_where_two_parts_meet() -> None:
+    found = alternations.underlying(words("pat=field pat͡ʃ-i=field-it pat-e=field-at kot=place kot͡ʃ-i=place-it kot-e=place-at mit=bottom "
+                                          "mit͡ʃ-i=bottom-it mit-e=bottom-at mati=knot mati-e=knot-at titi=step titi-e=step-at sot-e=pot-at"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules] == ["/t/ is [t͡ʃ] before a close vowel, where two parts meet"]
+    assert found.said(["pot", "it"]) == "s o t͡ʃ i" and found.said(["knot"]) == "m a t i" and found.said(["step", "at"]) == "t i t i e"
+
+
+def test_a_plain_rule_of_the_sounds_underneath_is_trusted_before_two_places_joined() -> None:
+    found = alternations.underlying(words("pla=flat plan-a=flat-she fi=fine fin-a=fine-she bo=good bon-a=good-she pun=point punt-et=point-little "
+                                          "kam=field kamp-et=field-little san=holy sant-a=holy-she al=tall alt-a=tall-she pont-et=bridge-little "
+                                          "kuzin-a=cousin-she ɡat=cat ɡat-et=cat-little kap=head kap-et=head-little kru=raw kru-a=raw-she"))
+    assert found is not None and parts(found, "flat", "point", "field", "tall") == ["plan", "punt", "kamp", "alt"]
+    stated = [alternations.worded(rule) for rule in found.rules]
+    assert "/n/ is dropped at the end of a word, by the sounds underneath" in stated and "/t/ is dropped after a consonant at the end of a word" in stated
+    assert [found.said([noun]).replace(" ", "") for noun in ("bridge", "cousin", "point")] == ["pon", "kuzi", "pun"]
+
+
+def test_changes_alike_are_one_rule_and_a_vowels_nasality_is_kin_to_a_nasal() -> None:
+    found = alternations.underlying(words("bõ=good bon-a=good-she fĩ=fine fin-a=fine-she plã=flat plan-a=flat-she nõ=name nom-a=name-she pat=paw "
+                                          "pat-a=paw-she lu=wolf lu-a=wolf-she brun-a=brown-she dam-a=lady-she"))
+    assert found is not None and parts(found, "good", "name") == ["bon", "nom"]
+    nasal = "before a nasal consonant where the sound after ends the word, by the sounds underneath"
+    assert sorted(rule.elsewhere for rule in found.rules if str(rule).endswith(nasal)) == ["a", "i", "o", "u"]
+    assert [found.said([name]).replace(" ", "") for name in ("brown", "lady", "paw", "wolf")] == ["".join(heard(word)) for word in ("brũ", "dã", "pat", "lu")]
+
+
+def test_an_account_whose_words_do_not_come_back_is_tried_with_one_rule_stated_otherwise() -> None:
+    found = alternations.underlying(words("dis-ponoː=apart-put dis-tineoː=apart-hold dis-kernoː=apart-sift diː-mittoː=apart-send "
+                                          "diː-ɡeroː=apart-carry diː-ruoː=apart-rush duːkoː=lead kurroː=run moweoː=move"))
+    assert found is not None and parts(found, "apart") == ["dis"]
+    assert "/s/ is dropped before a voiced sound" in map(alternations.worded, found.rules)
+    assert [found.said(["apart", verb]).replace(" ", "") for verb in ("lead", "run", "move")] == ["diːduːkoː", "diskurroː", "diːmoweoː"]
+
+
+def test_the_end_of_a_syllable_is_one_place() -> None:
+    found = alternations.underlying(words("sap=stalk sap-ɯ=stalk-his at=horse at-ɯ=horse-his kitap=book kitab-ɯ=book-his kitap-lar=book-s kanat=wing "
+                                          "kanad-ɯ=wing-his kanat-lar=wing-s sat͡ʃ=hair sat͡ʃ-ɯ=hair-his tat͡ʃ=crown tad͡ʒ-ɯ=crown-his tat͡ʃ-lar=crown-s "
+                                          "ajak=foot aja-ɯ=foot-his ajak-lar=foot-s kab-ɯ=vessel-his tabak-lar=plate-s"))
+    assert found is not None and parts(found, "book", "wing", "crown", "foot") == ["kitab", "kanad", "tad͡ʒ", "ajak"]
+    assert "/b/ is [p] at the end of a word, or before a consonant" in map(alternations.worded, found.rules)
+    assert [found.said(names.split("-")).replace(" ", "") for names in ("vessel", "vessel-s", "plate-his")] == ["kap", "kaplar", "tabaɯ"]
 
 
 def test_of_two_rules_that_hold_the_earlier_is_followed() -> None:

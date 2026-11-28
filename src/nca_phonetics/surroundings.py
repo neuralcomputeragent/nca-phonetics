@@ -16,6 +16,14 @@ or rounding (a half where the place is of the same part of the mouth, where one 
 affricate, or one a fricative and the other an approximant),
 a half for each step of the chart between
 two heights or two backnesses, and three quarters for each mark said of one and not of the other."""
+KIN = ((frozenset({"front", "near-front"}), frozenset({"palatal", "alveolo-palatal", "labial-palatal", "palatalized", "advanced"})),
+       (frozenset({"back", "near-back"}), frozenset({"velar", "labial-velar", "uvular", "pharyngeal", "velarized", "pharyngealized",
+                                                     "velarized or pharyngealized", "retracted"})),
+       (frozenset({"rounded"}), frozenset({"bilabial", "labiodental", "labial-velar", "labial-palatal", "labialized"})),
+       (frozenset({"nasalized"}), frozenset({"nasal"})))
+"""A vowel's frontness, backness and rounding are the gestures of a consonant's palatal, velar and labial places, and
+its nasality that of a nasal consonant: what is said of a neighbour in a vowel's words is a reason for what a sound
+gains in a consonant's, and the other way."""
 MOST = 8
 """So many classes on either side, and so many pairs of classes on both, are considered for one pair of sounds."""
 
@@ -29,7 +37,8 @@ class Rule:
     second place where the phoneme is said the same way, and ``last`` is a class of the last sound before that is of
     the kind ``tier`` names (the vowel before, the liquid before), whatever stands between; with ``onward`` it is the
     next such sound after. With ``under`` the surroundings are the sounds of the word before any rule, where words
-    have such a line underneath."""
+    have such a line underneath. With ``joint`` the neighbour the rule names belongs to another part of the word
+    than the sound, where words are given in their parts."""
 
     elsewhere: str
     there: str
@@ -43,6 +52,7 @@ class Rule:
     tier: str = "vowel"
     onward: bool = False
     under: bool = False
+    joint: bool = False
 
     def __str__(self) -> str:
         return f"/{self.elsewhere}/ is [{self.there}] {self.place()}"
@@ -80,6 +90,7 @@ class Rule:
                 f"{named(self.last)} stands {'later' if self.onward else 'earlier'} in the word" if self.last == {self.tier}
                 else f"the {self.tier} {'after' if self.onward else 'before'} is {named(self.last)}")
         place = place if self.also is None else f"{place}, or {self.also.place()}"
+        place = f"{place}, where two parts meet" if self.joint else place
         return f"{place}, by the sounds underneath" if self.under else place
 
     def terms(self) -> int:
@@ -88,12 +99,14 @@ class Rule:
         return mine + (self.also.terms() if self.also is not None else 0)
 
     def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None,
-              last: str | Sequence[str] | None = None, coming: Sequence[str] | None = None) -> bool:
+              last: str | Sequence[str] | None = None, coming: Sequence[str] | None = None,
+              joint: tuple[bool, bool] | None = None) -> bool:
         """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them and the
         last sound of the rule's kind before count where the rule names them and they are given; one not given is
         taken to fit. ``last`` is that sound, or the sounds before the place, the nearest first, for the rule to
         find it among (the edge of the word where there is none); ``coming`` is the sounds after the place, the
-        nearest first, for a rule of the next sound of its kind."""
+        nearest first, for a rule of the next sound of its kind. ``joint`` says whether the sound before and the
+        sound after belong to another part of the word than this one."""
         if self.onward:
             last = coming
         if self.last is not None and last is not None and not isinstance(last, str):
@@ -101,7 +114,8 @@ class Rule:
         fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
         far = all(wanted is None or neighbour is None or wanted <= _of(neighbour)
                   for wanted, neighbour in ((self.behind, behind), (self.beyond, beyond), (self.last, last)))
-        return ((any(fits) if self.either else all(fits)) and far) or (self.also is not None and self.also.holds(before, after, behind, beyond))
+        met = not self.joint or joint is None or ((self.before is None or joint[0]) and (self.after is None or joint[1]))
+        return ((any(fits) if self.either else all(fits)) and far and met) or (self.also is not None and self.also.holds(before, after, behind, beyond))
 
 
 @lru_cache(maxsize=None)
@@ -245,6 +259,7 @@ def _far(root: str, there: str, mine: set[Wide], other: set[Wide], both: bool = 
     term of each neighbour and one of a sound beyond. Either sound may be nothing (a sound dropped or put in)."""
     # A term the sound itself gains is the likelier reason, and is tried first.
     gained = alphabet.described(there) - alphabet.described(root) if root and there else frozenset()
+    gained = gained.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if gained & mine))  # or kin to what it gains
     lost = alphabet.described(root) - alphabet.described(there) if root and there else frozenset()  # then what it loses: a sound made unlike another
     common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, term not in lost, _rank(frozenset({term}))))
               for at in range(4)]

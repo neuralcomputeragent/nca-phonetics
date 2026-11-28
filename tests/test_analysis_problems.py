@@ -19,11 +19,11 @@ HELD_OUT = (
     "Sindhi", "Russian i and ɨ", "Spanish ɾ and r", "English dental n", "Mohawk stops", "Tongan t and s",
     "Greenlandic vowels", "Farsi r", "Burmese nasals", "Japanese voiceless vowels", "Totonac voiceless vowels",
     "Kazakh k and q", "Greek s before voiced consonants", "Thai stops", "Tagalog d and ɾ", "Three ways of p",
-    "Hawaiian",
+    "Hawaiian", "Yoruba l and n", "English nasalized vowels",
 )
 OWN_KEY = (
     "Tohono O'odham t d", "Japanese t, s, h", "English vowel length", "Tswana l and d", "Georgian clear and dark l",
-    "Yoruba l and n", "Japanese ɡ and ŋ", "Stops after nasals", "English nasalized vowels",
+    "Japanese ɡ and ŋ", "Stops after nasals",
 )
 
 
