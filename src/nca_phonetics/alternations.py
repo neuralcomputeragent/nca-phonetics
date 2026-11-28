@@ -448,7 +448,10 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                 below_so = [set().union(*(deeper(item)[at] for item in group)) for at in (0, 1)]
                 shared = [*(plain(first, second, *said_so) or wide(first, second, *said_so)),
                           *under(plain(first, second, *below_so) or wide(first, second, *below_so))]
-                together |= {item: [replace(rule, elsewhere=item[1], there=item[2]) for rule in shared] for item in group}
+                each = {item: under(plain(item[1], item[2], *deeper(item))) for item in group}  # or each by its own sounds underneath, in one place
+                one = set.intersection(*({rule.place() for rule in rules} for rules in each.values()))
+                together |= {item: [*(replace(rule, elsewhere=item[1], there=item[2]) for rule in shared),
+                                    *(rule for rule in each[item] if rule.place() in one)] for item in group}
         if not all(wanted.values()):
             continue
         ahead = {item for *_, item in choice if item is not None}

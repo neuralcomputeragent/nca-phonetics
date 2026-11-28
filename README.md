@@ -329,7 +329,9 @@ first. Second runs of the nine sets are then 12, 12, 11, 11, 12, 9, 9, 9, 11, th
 A tenth set, of plain kinds not met before (one change in one place each), run once on 0.35.0: 12 of 12, where 7
 was said; first runs over ten sets are 70 of 120. After it, on 0.36.0, a vowel put in only after the same vowel is
 stated as the vowel before said again, which gives the vowel for stems whose vowel no word showed put in; the
-seventh set then gives 10.
+seventh set then gives 10. Changes alike that no one place of what is said states are also offered one place
+each by its own sound underneath (a vowel long after the same vowel, which is then dropped: two like vowels made
+one), and the eighth set gives 10.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and

@@ -362,3 +362,10 @@ def test_a_vowel_put_in_is_the_vowel_before_said_again() -> None:
                                           "dasan-i=wood-y kebr-i=iron-y lomt-i=dust-y"))
     assert found is not None and parts(found, "cloud", "wood") == ["pusn", "dasan"]
     assert found.said(["iron"]) == "k e b e r" and found.said(["dust"]) == "l o m o t"  # vowels no word showed put in
+
+
+def test_changes_alike_are_stated_each_by_its_own_sound_underneath() -> None:
+    found = alternations.underlying(words("moku=dog mok-uː=dog-his moku-e=dog-her sane=cat sane-u=cat-his san-eː=cat-her tip=bee tip-u=bee-his "
+                                          "tip-e=bee-her lodu=ant rike=owl"))
+    assert found is not None and parts(found, "his", "her", "dog") == ["u", "e", "moku"]  # two like vowels are one long vowel
+    assert found.said(["ant", "his"]) == "l o d uː" and found.said(["owl", "her"]) == "r i k eː" and found.said(["owl", "his"]) == "r i k e u"
