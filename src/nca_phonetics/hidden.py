@@ -9,6 +9,10 @@ there. So every part that alternates between the two sounds is given the sound i
 rule is stated of the places where that sound is then said otherwise, read among the sounds underneath: by one
 class of a neighbour, or by a class of the neighbour with the end or the beginning of the word beyond it. The
 mended account is kept if every word comes back from it and it has fewer rules.
+
+``inside`` builds the like account where no two rules undo each other but the account has taken a part as it is said
+alone: the part as it is before another part, a rule of the sounds underneath for each change, and those rules stated
+also of the other sounds of their kind where they are alike. It is kept where every word comes back.
 """
 from __future__ import annotations
 
@@ -18,7 +22,8 @@ from dataclasses import replace
 from itertools import islice
 from typing import Any
 
-from .surroundings import EDGE, MOST, Rule, _classes, _rules
+from . import alphabet
+from .surroundings import EDGE, MOST, Rule, _classes, _of, _rules
 from .weighing import AGAIN, NEXT, ZERO, Place
 
 Given = Sequence[tuple[tuple[tuple[str, ...], ...], tuple[str, ...]]]
@@ -36,6 +41,8 @@ def _stated(first: str, second: str, mine: set[Place], other: set[Place]) -> Ite
             for terms in _classes({place[side] for place in mine}, {place[side] for place in other if place[far] == EDGE} | {EDGE})[0]:
                 yield (Rule(first, second, None, terms, beyond=_EDGE, under=True) if side == 2
                        else Rule(first, second, terms, None, behind=_EDGE, under=True))
+    if all(place[2] == EDGE and place[0] == EDGE for place in mine) and not any(place[2] == EDGE and place[0] == EDGE for place in other):
+        yield Rule(first, second, None, _EDGE, behind=_EDGE, under=True)  # at the end of a word of one open syllable
 
 
 def _altered_beside(found: Any, given: Given, sounds: set[str]) -> bool:
@@ -92,3 +99,88 @@ def mended(found: Any, given: Given, beside: Callable[..., Place]) -> Any:
             if all(tried.said(names).split() == [sound for part in word for sound in part] for word, names in given):
                 return tried
     return found
+
+
+def _lines(parts: dict[str, tuple[str, ...]], given: Given) -> Iterator[tuple[list[str], list[str], list[int]]]:
+    """Each word whose sounds underneath lie along its sounds as said: both lines, and the part of each sound."""
+    for word, names in given:
+        under = [sound for name in names for sound in parts[name]]
+        said = [sound for part in word for sound in part]
+        if len(under) == len(said):
+            yield under, said, [number for number, name in enumerate(names) for _ in parts[name]]
+
+
+def _others(rules: list[Rule], parts: dict[str, tuple[str, ...]], given: Given, beside: Callable[..., Place]) -> list[Rule]:
+    """Rules alike in their place and in what the sound gains or loses, stated also of the other sounds of their
+    kind that nowhere stand unchanged in that place, where the change gives a symbol the alphabet can write."""
+    if len(rules) < 2:
+        return []
+    change = [(alphabet.described(rule.there) - alphabet.described(rule.elsewhere), alphabet.described(rule.elsewhere) - alphabet.described(rule.there))
+              for rule in rules]
+    shapes = {replace(rule, elsewhere="", there="") for rule in rules}
+    if len(set(change)) != 1 or len(shapes) != 1:
+        return []
+    gained, lost = change[0]
+    kind = "vowel" if all("vowel" in _of(rule.elsewhere) for rule in rules) else "consonant" if all("consonant" in _of(rule.elsewhere) for rule in rules) else ""
+    out = []
+    for sound in sorted({sound for part in parts.values() for sound in part} - {rule.elsewhere for rule in rules}):
+        if not kind or kind not in _of(sound) or gained <= alphabet.described(sound):
+            continue
+        try:
+            changed = alphabet.symbol((alphabet.described(sound) - lost) | gained)
+        except alphabet.Unknown:
+            continue
+        rule = replace(rules[0], elsewhere=sound, there=changed)
+        stands = any(low == sound and high == sound and rule.holds(*(lambda place: (place[1], place[2], place[0], place[3], place[4], place[5], place[6]))(beside(under, at, owner)))
+                     for under, said, owner in _lines(parts, given) for at, (low, high) in enumerate(zip(under, said)))
+        if not stands:
+            out.append(rule)
+    return out
+
+
+def inside(found: Any, given: Given, beside: Callable[..., Place]) -> Any:
+    """The account in which every part has underneath the sounds it is said with before another part, and what
+    it is said with alone follows by rules of the sounds underneath, where such an account gives every word back;
+    else the account as it was."""
+    shown: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+    for word, names in given:
+        for part, name in zip(word[:-1], names[:-1]):
+            shown[name].add(part)
+    parts, moved = dict(found.parts), set()
+    if any(len(ways) > 1 for ways in shown.values()):
+        return found  # a part said two ways before other parts shows no one form there
+    for name, ways in shown.items():
+        way = next(iter(ways))
+        if len(ways) == 1 and len(way) == len(parts[name]) and way != parts[name]:
+            moved |= {(seen, now) for now, seen in zip(parts[name], way) if now != seen}
+            parts[name] = way
+    if not moved:
+        return found
+    mine: dict[tuple[str, str], set[Place]] = defaultdict(set)
+    other: dict[str, set[Place]] = defaultdict(set)
+    for under, said, owner in _lines(parts, given):
+        for at, (low, high) in enumerate(zip(under, said)):
+            if any(low == first for first, _ in moved):
+                (mine[(low, high)] if (low, high) in moved else other[low]).add(beside(under, at, owner))
+    if set(mine) != moved:
+        return found
+    could: dict[tuple[str, str], list[Rule]] = {}
+    for (first, second), places in mine.items():
+        others = other[first] | {place for (low, _), some in mine.items() if low == first for place in some} - places
+        could[(first, second)] = list(_stated(first, second, places, others))
+    alike: dict[object, list[tuple[str, str]]] = defaultdict(list)  # changes that gain and lose the same are one change
+    for first, second in sorted(mine):
+        alike[(alphabet.described(second) - alphabet.described(first), alphabet.described(first) - alphabet.described(second))].append((first, second))
+    rules, further = [], []
+    for some in alike.values():
+        shapes = [[replace(rule, elsewhere="", there="") for rule in could[change]] for change in some]
+        shape = next((shape for shape in shapes[0] if all(shape in theirs for theirs in shapes[1:])), None)
+        if shape is None:
+            return found  # sounds changed alike must be changed in one and the same place
+        stated = [replace(shape, elsewhere=first, there=second) for first, second in some]
+        rules += stated
+        further += _others(stated, parts, given, beside)
+    rest = [rule for rule in found.rules if (rule.there, rule.elsewhere) not in moved]
+    tried = replace(found, parts=parts, rules=(*rules, *further, *rest))
+    back = all(tried.said(names).split() == [sound for part in word for sound in part] for word, names in given)
+    return tried if back else found

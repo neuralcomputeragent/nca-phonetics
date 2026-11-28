@@ -215,7 +215,7 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
                     best = cost, replace(found[1], cut=tuple(form for form, _ in cutting))
         return None if best is None else best[1]
     found = _account(words, known)
-    return None if found is None else hidden.mended(found[1], cut(words), _beside)
+    return None if found is None else hidden.inside(hidden.mended(found[1], cut(words), _beside), cut(words), _beside)
 
 
 def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY) -> tuple[int, Underlying] | None:

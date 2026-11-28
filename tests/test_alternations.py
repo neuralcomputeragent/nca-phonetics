@@ -387,3 +387,13 @@ def test_a_cause_hidden_by_a_later_rule_is_read_underneath() -> None:
     assert alternations.worded(found.rules[0]) == ("/o/ is [u] before a nonnasal voiced consonant where the sound after ends the word, "
                                                     "by the sounds underneath")
     assert [found.said([stem]).replace(" ", "") for stem in ("cart", "salt")] == ["vus", "sul"]
+
+
+def test_a_part_is_underneath_as_it_is_before_another_part_where_one_rule_of_the_edge_says_the_rest() -> None:
+    found = alternations.underlying(words("taː=tree ta-ni=tree-my soː=sea so-ni=sea-my kira=bird kira-ni=bird-my lon=hill lon-ni=hill-my pe-ni=cup-my"))
+    assert found is not None and parts(found, "tree", "sea") == ["ta", "so"]
+    assert found.said(["cup"]) == "p eː" and found.said(["bird"]) == "k i r a"
+    chain = alternations.underlying(words("kirə=bird kira-ni=bird-my soma=sea somaː-ni=sea-my tup=nut tup-ni=nut-my malə=horse mala-ni=horse-my "
+                                          "leka-ni=tree-my ronaː-ni=ship-my"))
+    assert chain is not None and parts(chain, "bird", "sea") == ["kira", "somaː"]
+    assert [chain.said([stem]).replace(" ", "") for stem in ("tree", "ship")] == ["lekə", "rona"]

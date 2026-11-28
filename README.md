@@ -422,6 +422,17 @@ beforehand, with the other eleven sets unchanged (they are, under two hash seeds
 Hungarian, where a stop is voiced before a voiced one and voiceless before a voiceless one, has two such rules that
 are both true and is left as it is: there no neighbour is altered. Catalan is still unsolved.
 
+`hidden.inside` builds the like account where no two rules undo each other: where the search has taken a part as
+it is said alone, the part as it is before another part, with a rule of the sounds underneath for each change. It
+is kept only where every part has one form before other parts, where sounds changed alike are changed in one and
+the same place (so that "voiced stops are voiceless at the end" is not said of three stops in three different
+surroundings), and where every word comes back; rules alike are then stated of the other sounds of their kind. So
+`taː`, `ta-ni`, `soː`, `so-ni` beside `kira` give short vowels underneath that are long at the end of a word of one
+open syllable, and `peː` for a word shown only as `pe-ni`; and a last long vowel said short while a last short one
+is weakened comes out as two rules read underneath. Said beforehand for those two problems, with the other ten
+sets unchanged: sets nine and eleven stand at 12 of 12 and 6 of 8. The first writing, without the two conditions,
+lost a problem in each of two other sets.
+
 ## Writing down
 
 `writing.written(waveform)` gives the sounds heard in a stretch of speech, in order, each as a symbol of the alphabet.
