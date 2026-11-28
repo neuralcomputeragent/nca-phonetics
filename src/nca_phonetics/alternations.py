@@ -484,7 +484,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             rules = list({(where(rule), changed(item, rule)): rule for item, rule in taken.items()}.values())
             reasons = sum(reasoned(item, rule) and not _weak(rule) for item, rule in taken.items())  # no reason makes a consonant fuller before a vowel
             weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), -sum(map(_weak, rules)), -sum(map(bool, has.values())), *map(sum, zip(*map(_told, taken.values()))),
-                             -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values())), taken, has, offered, ahead))
+                             -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values()), -sum(map(len, has.values()))), taken, has, offered, ahead))  # last, the sounds underneath written most plainly
 
     def answered(stated: dict[Item, Rule], has: dict[tuple[str, int], str], ahead: set[Item]) -> Underlying | None:
         """The underlying forms and rules of an account, if every word given comes back from them."""
