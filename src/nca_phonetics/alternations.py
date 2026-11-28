@@ -40,9 +40,10 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from itertools import islice, permutations, product
 
-from . import alphabet
+from . import alphabet, parting
 from .reasons import Lessons, _steps, lessons, natural, natural_wider, stated_by_reason
 from .surroundings import EDGE, MOST, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
 
@@ -59,6 +60,14 @@ MANY = 4096
 """So many choices of what the alternating sounds are underneath are weighed."""
 SPLIT = 6
 """In so many parts at most may two alternating sounds each be the one underneath in some."""
+KINDS = 12
+"""With more alternations than so many (sets of sounds that alternate) no account is sought: no cutting of words
+into parts that a person would propose leaves so many."""
+SLACK = 2 * 2.0
+"""A cutting of uncut words is reasoned over only if listing it costs at most this much more than the briefest."""
+RULE = 2.0
+"""What a place stated by a rule costs beside the sounds of the parts, where cuttings of uncut words are compared,
+and what each step of a rule's strain costs: a contrived rule is longer to state than a plain one."""
 MEND = 256
 """So many times at most is an account whose words do not come back tried again with one rule stated otherwise."""
 NEXT = "\u2192"
@@ -105,10 +114,12 @@ def worded(rule: Rule) -> str:
 class Underlying:
     """Each part as its sounds underneath, and the rules by which a sound underneath is said otherwise somewhere,
     dropped (said as nothing), said as the sound after it (``NEXT``), or put in where nothing is underneath. Of two
-    rules that hold of one sound in one place the earlier is followed."""
+    rules that hold of one sound in one place the earlier is followed. ``cut`` has the words as they were cut into
+    their parts, where they were given uncut."""
 
     parts: dict[str, tuple[str, ...]]
     rules: tuple[Rule, ...]
+    cut: tuple[str, ...] = ()
 
     def underneath(self, names: Sequence[str]) -> str:
         """A word of these parts before any rule, a space between its sounds."""
@@ -204,6 +215,11 @@ def _told(rule: Rule) -> tuple[int, int]:
                                        for wanted in (part.before, part.after, part.behind, part.beyond, part.last) if wanted is not None)
 
 
+@lru_cache(maxsize=65536)
+def _where(rule: Rule) -> str:
+    return rule.place()
+
+
 def _places(rule: Rule) -> int:
     """How many places a rule states: two where two are joined, but for the end of a syllable (at the end of a word,
     or before a consonant) and its beginning, each one place that the classes have no one word for."""
@@ -237,8 +253,31 @@ def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
 
 def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -> Underlying | None:
     """The underlying forms of the parts of these words and the rules that give the words as said, or nothing where
-    no account stands or the words do not come back."""
+    no account stands or the words do not come back. Words given uncut are cut first: of the likeliest cuttings
+    (``parting.parted``) the first whose alternations have an account."""
     known = lessons() if known is None else known
+    if any(form.count("-") != gloss.count("-") for form, gloss in words):
+        # Of the likeliest cuttings, the one that states the words most briefly: the sounds of each part underneath, and
+        # the rules that say the rest, a strained rule costing more than a plain one.
+        best: tuple[float, Underlying] | None = None
+        cuttings = parting.ranked(words)
+        for listed, cutting in cuttings:
+            if listed > cuttings[0][0] + SLACK:  # so much longer to list that no account could make up for it
+                break
+            found = _account(cutting, known, MANY if best is None else MANY // 16)  # the likeliest cutting is reasoned over most fully
+            if found is not None:
+                cost = sum(map(len, found[1].parts.values())) + RULE * found[0]
+                if best is None or cost < best[0]:
+                    best = cost, replace(found[1], cut=tuple(form for form, _ in cutting))
+        return None if best is None else best[1]
+    found = _account(words, known)
+    return None if found is None else found[1]
+
+
+def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY) -> tuple[int, Underlying] | None:
+    """The account of words cut into their parts that weighs best and gives the words back, and how much its rules
+    take to state: their places, and the strain of each. ``many`` choices of what the alternating sounds are
+    underneath are weighed."""
     given = cut(words)
     said: dict[str, set[tuple[str, ...]]] = defaultdict(set)
     for parts, names in given:
@@ -260,6 +299,8 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
     for place, sounds in places.items():
         if len(sounds) > 1:
             kinds[frozenset(sounds)].append(place)
+    if len(kinds) > KINDS:
+        return None
 
     def met(kind: frozenset[str], sound: str) -> set[Place]:
         return set().union(*(places[place][sound] for place in kinds[kind]))
@@ -371,14 +412,20 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
                 other |= {_between(under, at, part) for at in range(len(under) + 1) if at not in here | never}
         return mine, other
 
+    change_of: dict[tuple[str, str], object] = {}
+
     def changed(item: Item, rule: Rule) -> object:
         """What a rule changes in an alternation: a rule is this in a place."""
         _, first, second = item
-        return "next" if rule.there == NEXT else "dropped" if not second else ("put in", second) if not first else _steps(second, first)
+        if rule.there == NEXT:
+            return "next"
+        if (first, second) not in change_of:
+            change_of[(first, second)] = "dropped" if not second else ("put in", second) if not first else _steps(second, first)
+        return change_of[(first, second)]
 
     Account = tuple[tuple[int, ...], dict[Item, Rule], dict[tuple[str, int], str], dict[Item, list[Rule]], set[Item]]
     weighed: list[Account] = []
-    for choice in islice(product(*(options(kind) for kind in kinds)), MANY):
+    for choice in islice(product(*(options(kind) for kind in kinds)), many):
         has = {place: sound for some, *_ in choice for place, sound in some.items()}
         given_of = {item: seen for _, items, _ in choice for item, seen in items.items()}
         wanted: dict[Item, list[Rule]] = {}
@@ -420,34 +467,47 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
             continue
         ahead = {item for *_, item in choice if item is not None}
 
+        why: dict[tuple[Item, int], bool] = {}
+        worded_as: dict[int, str] = {}  # by the rule itself, not its contents: every rule here lasts as long as this choice
+
+        def where(rule: Rule) -> str:
+            if id(rule) not in worded_as:
+                worded_as[id(rule)] = rule.place()
+            return worded_as[id(rule)]
+
+        def reasoned(item: Item, rule: Rule) -> bool:
+            if (item, id(rule)) not in why:
+                why[(item, id(rule))] = _reasoned(rule, spots[item][rule.under], known)
+            return why[(item, id(rule))]
+
         def stated(offered: dict[Item, list[Rule]], by_change: bool) -> dict[Item, Rule]:
             """Rules chosen one at a time: the place (or the change in a place) that states the most of what is left, then
             the least strained, then the one with the most reasons."""
+            serves: dict[tuple[str, object], dict[Item, Rule]] = {}
+            for item, rules in offered.items():
+                for rule in rules:
+                    serves.setdefault((where(rule), changed(item, rule) if by_change else None), {}).setdefault(item, rule)
             taken: dict[Item, Rule] = {}
             while len(taken) < len(offered):
-                left = {item: rules for item, rules in offered.items() if item not in taken}
-
-                def serving(place: str, change: object) -> dict[Item, Rule]:
-                    return {item: rule for item, rules in left.items()
-                            for rule in [one for one in rules if one.place() == place and (not by_change or changed(item, one) == change)][:1]}
-
                 def worth(pair: tuple[str, object]) -> tuple[int, ...]:
-                    some = serving(*pair)
+                    some = {item: rule for item, rule in serves[pair].items() if item not in taken}
+                    if not some:
+                        return (0,)
                     first = next(iter(some.values()))
-                    reasons = sum(_reasoned(one, spots[item][one.under], known) for item, one in some.items())
+                    reasons = sum(reasoned(item, one) for item, one in some.items())
                     return len(some), -_strain(first), reasons, *map(sum, zip(*map(_told, some.values()))), -_wordiness(first), -first.terms()
 
-                pairs = {(rule.place(), changed(item, rule) if by_change else None) for item, rules in left.items() for rule in rules}
-                taken |= serving(*max(sorted(pairs, key=str), key=worth))
+                best = max(sorted(serves, key=str), key=worth)
+                taken |= {item: rule for item, rule in serves[best].items() if item not in taken}
             return taken
 
         for offered in [wanted, *([{item: list(dict.fromkeys([*rules, *together.get(item, [])])) for item, rules in wanted.items()}] if together else [])]:
             # of the two ways of stating it, the one with fewer rules, a rule being a change in a place
             taken = min((stated(offered, by_change) for by_change in (False, True)),
-                        key=lambda some: len({(rule.place(), changed(item, rule)) for item, rule in some.items()}))
-            rules = list({(rule.place(), changed(item, rule)): rule for item, rule in taken.items()}.values())
-            reasons = sum(_reasoned(rule, spots[item][rule.under], known) for item, rule in taken.items())
-            weighed.append(((-sum({rule.place(): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), *map(sum, zip(*map(_told, taken.values()))),
+                        key=lambda some: len({(where(rule), changed(item, rule)) for item, rule in some.items()}))
+            rules = list({(where(rule), changed(item, rule)): rule for item, rule in taken.items()}.values())
+            reasons = sum(reasoned(item, rule) for item, rule in taken.items())
+            weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), *map(sum, zip(*map(_told, taken.values()))),
                              -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values())), taken, has, offered, ahead))
 
     def answered(stated: dict[Item, Rule], has: dict[tuple[str, int], str], ahead: set[Item]) -> Underlying | None:
@@ -488,7 +548,7 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
                 if answer is not None:
                     break
         if answer is not None:
-            return answer
+            return sum({_where(rule): _places(rule) + _strain(rule) for rule in taken.values()}.values()), answer
     return None
 
 
@@ -521,8 +581,8 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
     beside: dict[str, list[Rule]] = defaultdict(list)
     for rule in rules:
         if rule.elsewhere != ZERO and rule.there != NEXT:
-            alike[(rule.place(), ZERO if rule.there == ZERO else _steps(rule.there, rule.elsewhere))].append(rule)
-            beside[rule.place()].append(rule)
+            alike[(_where(rule), ZERO if rule.there == ZERO else _steps(rule.there, rule.elsewhere))].append(rule)
+            beside[_where(rule)].append(rule)
     have = {rule.elsewhere for rule in rules}
     out: list[Rule] = []
 

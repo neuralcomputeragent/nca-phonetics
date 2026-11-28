@@ -272,7 +272,18 @@ gives every word and test back but is not the key's: a prefix of two sounds said
 underneath as it is said before a vowel, and a vowel put in), and a vowel put in before a consonant then said as a
 vowel (the vowel underneath, and dropped). In both the words given do not refute the other account. A vowel
 raised before a voiced consonant that is then said voiceless is right by its tests through a rule that is an
-accident of the words given. Not tried: tone, stress, and words not cut into their parts.
+accident of the words given. Not tried: tone and stress.
+
+Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
+`nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most
+briefly, each part once as the way of saying it nearest its other ways and each other way as its change from that
+one, so that a sound recurring with a part goes to that part. The count alone cannot tell a consonant that belongs
+to five stems from five ways of a suffix, so the likeliest cuttings are each reasoned over as above, and the one
+kept is the one whose account states the words most briefly: the sounds of the parts underneath, and for each
+rule its places and its strain. The answer says how it cut the words (`found.cut`). The sixty problems above with
+their hyphens taken out: 46 right, by the same scoring. The fourteen missed are mostly a stem whose last sound is
+dropped or changed in the bare word (`pla`, `plana`), where the short stem and a longer suffix list as briefly,
+and three problems where no cutting within reach has an account.
 
 ## Writing down
 
