@@ -115,7 +115,9 @@ fifteen words settle that `t`, `s` and `z` are each said further back before `i`
 once a rule is settled, a sound met too seldom to judge stands beside one that changes in exactly the same way. Two
 more sounds of the same kind that differ in just that way where the rule does not hold speak against it: Russian
 `tʲ` at the end of a word shows that the consonants are not palatalized by the vowel after them, so it is the vowel
-that follows from the consonant. A class may stand on either side (`/q/ is [k] next to a front vowel`). A sound is a
+that follows from the consonant. A class may stand on either side (`/q/ is [k] next to a front vowel`), of two
+terms where no one term will do (`/s/ is [ʃ] next to a close front vowel`); what a solved problem has shown on one
+side of such neighbours is a reason beside them. A sound is a
 way of saying the nearest phoneme the rule allows and, of those as near, one whose change has its reason there; a
 phoneme has one way in one place, and one said three ways has as its home the way met in the most surroundings. Two
 sounds are never each the reason for the other: once a vowel is found backed beside a pharyngealized consonant, that
@@ -134,7 +136,15 @@ consonant where the sound after ends the word`), or two places joined by "or" (`
 consonant, or between a vowel and a vowel`). `Rule.holds(before, after, behind, beyond)` takes the sounds beyond the
 neighbours for such rules. A wider rule fits many an accident, so it alone is asked for evidence: the meetings of
 the two sounds must be such as could have been dealt out twenty ways. Of the wider rules found, the one in fewest
-words is taken. With no sound named the wider rules are not tried.
+words is taken.
+
+With no sound named a wider rule is stated only where it has a reason, which then stands in for the question: each
+of two places joined by "or" has its own reason, or the sound beyond a neighbour is a vowel and the vowel that
+changes gains a height, a backness or a rounding said of it (`/i/ is [y] where a rounded vowel follows the sound
+after`). It is tried once nothing plainer is left, and asked for the odds of a reasoned rule of one more term.
+
+Of two rules that fit the words as well, the one stated by what the sound gains, or its kin, is taken: velars are
+labialized `before a rounded vowel`, not before a back one, where every rounded vowel met is back.
 
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
 rule and no other every time. The book's 47 problems are lists of 11 to 44 words. With the sounds named all 47 are
@@ -143,19 +153,24 @@ the lessons of the other problems alone; the other nine each rest on a step that
 before a voiced sound, a nasal made a plosive at the beginning of a word). The seven it does not solve join or
 leave apart a sound on too few words. Two problems are not in the book because no class of the neighbours states
 their rule (Northern Italian `z` between vowels or before a voiced consonant; Canadian raising, which follows from
-the consonant two sounds on): they are solved by a wider rule when their sounds are named, and not otherwise.
+the consonant two sounds on): they are solved by a wider rule when their sounds are named; with none named the
+first is solved, since each of its two places has a reason, and the second is not.
 
 The figures that count are those of a set while still unseen, each of twelve or thirteen problems written whole and
 run once. With no sound named: 3, 7, 4 and 4 for the four sets that became the book, each run before the mending
-that followed it; then 8, 5, 6, 6 and 8 of 12 on five later sets. With the sounds named: 45 of the first 49, then
-12, 11, 12, 11, 12 and 12 of 12; the two misses were a slip in a key and a rule over syllables, which a wider rule
-now states. Until the sixth set the particular reasons were a table written by hand. Set beside it on two unseen
+that followed it; then 8, 5, 6, 6, 8, 4 and 11 of 12 on seven later sets. With the sounds named: 45 of the first 49,
+then 12, 11, 12, 11, 12, 12 and 12 of 12; the two misses were a slip in a key and a rule over syllables, which a wider
+rule now states. The count with no sound named follows what a set happens to ask: the set of 4 was written to need
+rules beyond the neighbours, the set of 11 is mostly sounds taking after their neighbours, and the package before
+that day's changes scores 10 on it. Until the sixth set the particular reasons were a table written by hand. Set beside it on two unseen
 sets, the lessons of the book with the general rules solved 9 and 6 where the table solved 10 and 6, so the table
 was taken out. General rules added after a set's misses (the kin of vowels and consonants among them) solved eleven
 more of the problems already seen and changed no answer on the two sets written after them. The wider rules, added
 when three named problems were found that no class of the neighbours states, took the next set from 8 to 12. What
 is still missing with no sound named is a change whose reason no key shows and no general rule covers (`r` for `l`
-after coronals, a vowel creaky before a glottal stop), and any rule beyond the neighbours.
+after coronals, a vowel creaky before a glottal stop), a rule beyond the neighbours that is no vowel taking after a
+vowel (a closed syllable, the voicing of the consonant two sounds on), and two sounds the chart puts far apart
+(`v` and `w`, a glide and its vowel).
 
 An analysis also answers what a course asks next. `Analysis.phonemic` writes a word as its phonemes, and
 `Analysis.said` says a word given by its phonemes: each phoneme in the way its rules give between its neighbours as

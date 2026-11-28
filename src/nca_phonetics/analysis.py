@@ -26,7 +26,7 @@ from itertools import combinations, permutations
 from math import comb, prod
 
 from . import alphabet
-from .reasons import KIN, Lesson, Lessons, Solved, Step, _steps, book, lessons, natural, taught
+from .reasons import KIN, Lesson, Lessons, Solved, Step, _steps, book, lessons, natural, natural_wider, stated_by_reason, taught
 from .surroundings import EDGE, MOST, NEAR, Rule, Shape, Wide, _of, _rules, _wider, apart, heard
 
 __all__ = ["EDGE", "KIN", "LEAST", "LONGER", "MOST", "NEAR", "PLAIN", "REASONED", "SURE", "Analysis", "Lesson", "Lessons", "Rule", "Shape",
@@ -169,8 +169,16 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                 out.add((before, after))
         return out
 
+    def clashes(rule: Rule, there: str, other: str) -> bool:
+        """Whether two sounds that contrast differ in just the way these two do, and do not keep to the rule."""
+        step = alphabet.described(there) - alphabet.described(other), alphabet.described(other) - alphabet.described(there)
+        return any(rule.holds(place[1], place[2], place[0], place[3]) != (sound == b)
+                   for pair in contrasts for a, b in permutations(sorted(pair))
+                   if (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) == step
+                   for sound in (a, b) for place in wide[sound])
+
     while asked is not None:
-        choice: tuple[tuple[float, bool, int, int], str, str, Shape] | None = None
+        choice: tuple[tuple[float, bool, int, int, int], str, str, Shape] | None = None
         for group in asked:
             named = sorted({heard(sound)[0] for sound in group} & set(sounds))
             for there, other in permutations(named, 2):
@@ -179,15 +187,12 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                     continue
                 if any(frozenset({there, sound}) in contrasts for sound in members[root]):
                     continue
-                step = alphabet.described(there) - alphabet.described(other), alphabet.described(other) - alphabet.described(there)
                 for shape, _ in _rules(around[there], places(root)):
                     rule = Rule(root, there, *shape)
-                    if any(rule.holds(*place) != (sound == b) for pair in contrasts for a, b in permutations(sorted(pair))
-                           if (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) == step
-                           for sound in (a, b) for place in around[sound]):
-                        continue  # two sounds that contrast differ in just this way, and do not keep to the rule
+                    if clashes(rule, there, other):
+                        continue
                     key = (-min(apart(there, sound) for sound in members[root]), natural(rule, around[there], known), -10 * ((shape[0] is not None) + (shape[1] is not None) - shape[2]) - len(shape[0] or ())
-                           - len(shape[1] or ()), -len(around[there]))
+                           - len(shape[1] or ()), stated_by_reason(rule), -len(around[there]))
                     if choice is None or key > choice[0]:
                         choice = key, there, root, shape
         if choice is None:
@@ -208,15 +213,8 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                     if comb(met[there] + sum(met[sound] for sound in members[root]), met[there]) < SURE:
                         continue
                     rule = _wider(root, there, wide[there], theirs)
-                    step = alphabet.described(there) - alphabet.described(other), alphabet.described(other) - alphabet.described(there)
-                    if rule is not None and any(rule.holds(place[1], place[2], place[0], place[3]) != (sound == b)
-                                                for pair in contrasts for a, b in permutations(sorted(pair))
-                                                if (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) == step
-                                                for sound in (a, b) for place in wide[sound]):
-                        continue  # two sounds that contrast differ in just this way, and do not keep to the rule
-                    if rule is not None:
-                        said = [terms for part in (rule, rule.also) if part is not None for terms in (part.before, part.after, part.behind, part.beyond) if terms]
-                        cost = (rule.also is not None, sum(map(len, said)), len(wide[there]))
+                    if rule is not None and not clashes(rule, there, other):
+                        cost = (rule.also is not None, rule.terms(), len(wide[there]))
                         if found is None or cost < found[0]:
                             found = cost, there, root, rule
             if found is None:
@@ -246,7 +244,7 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
         def far(pair: _Pair) -> float:
             return min(apart(pair.there, sound) for sound in members[pair.root])
 
-        best: tuple[tuple[bool, int, float, int, float], list[_Pair], Shape] | None = None
+        best: tuple[tuple[bool, int, float, int, int, float], list[_Pair], Shape] | None = None
         for seed in pairs:
             if not seed.judged():
                 continue
@@ -288,17 +286,43 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                        and (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) in changes
                        for place in around[b]):
                     continue  # two more sounds of their kind differ in just this way, and the second stands where the rule does not hold
-                sides, terms = (shape[0] is not None) + (shape[1] is not None) - shape[2], len(shape[0] or ()) + len(shape[1] or ())
+                sides, terms = (shape[0] is not None) + (shape[1] is not None) - shape[2], len(shape[0] or ()) + (1 if shape[2] else len(shape[1] or ()))
                 odds = prod(pair.ways for pair in group) / ((REASONED * LONGER ** (terms - 1)) if reasoned else PLAIN * tried)
                 if odds >= SURE:
                     for pair in told:  # the rule is settled: what is met too seldom to judge stands beside what changes exactly so
                         if not pair.judged() and fits(pair) and taken_in(group, pair) and any(taken.change() == pair.change() for taken in group):
                             group.append(pair)
-                    key = (reasoned, len(group), -sum(map(far, group)) / len(group), -sides * 10 - terms, odds)
+                    key = (reasoned, len(group), -sum(map(far, group)) / len(group), -sides * 10 - terms,
+                           sum(stated_by_reason(Rule(pair.root, pair.there, *shape)) for pair in group), odds)
                     if best is None or key > best[0]:
                         best = key, group, shape
         if best is None:
-            break
+            # Nothing plainer is left. A rule beyond the neighbours, or of two places, is tried for two near sounds
+            # whose places never coincide even with the sounds beyond, where it has its reason: the reason stands in
+            # for a question that names the sounds. It is asked for the odds of a reasoned rule of one more term.
+            further: tuple[float, str, str, Rule] | None = None
+            for _, a, b in near:
+                if home[a] == home[b] or any(frozenset({x, y}) in contrasts for x in members[home[a]] for y in members[home[b]]):
+                    continue
+                for there, other in ((a, b), (b, a)):
+                    root = home[other]
+                    theirs = set().union(*(wide[sound] for sound in members[root]))
+                    if home[there] != there or len(members[there]) > 1 or wide[there] & theirs:
+                        continue
+                    rule = _wider(root, there, wide[there], theirs)
+                    if rule is None or (rule.also is None and rule.behind is None and rule.beyond is None):
+                        continue  # a rule the neighbours state was weighed above
+                    if clashes(rule, there, other) or not natural_wider(rule, wide[there], known):
+                        continue
+                    odds = comb(met[there] + sum(met[sound] for sound in members[root]), met[there]) / (REASONED * LONGER ** rule.terms())
+                    if odds >= SURE and (further is None or odds > further[0]):
+                        further = odds, there, root, rule
+            if further is None:
+                break
+            _, there, root, stated[there] = further
+            home[there] = root
+            members[root] |= members.pop(there)
+            continue
         for pair in best[1]:
             stated[pair.there] = Rule(pair.root, pair.there, *best[2])
             home[pair.there] = pair.root

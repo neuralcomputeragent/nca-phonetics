@@ -380,4 +380,4 @@ def contribute(store: Store) -> Ref:
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
                             WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf)))
-    return store.put(Composite("phonetics", "17", tuple(store.put(item) for item in items)))
+    return store.put(Composite("phonetics", "18", tuple(store.put(item) for item in items)))

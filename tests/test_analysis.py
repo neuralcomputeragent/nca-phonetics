@@ -154,12 +154,35 @@ WIDER = {
 }
 
 
+REASONED_WIDER = ("/s/ is [z] before a voiced consonant, or between a vowel and a vowel", "/a/ is [æ] where a front vowel follows the sound after")
+"""Those of the wider rules that have a reason: each of two places has one, or a vowel takes after the next vowel."""
+
+
 @pytest.mark.parametrize("stated", WIDER)
 def test_named_sounds_no_class_of_the_neighbours_tells_apart_get_a_wider_rule(stated: str) -> None:
     words, named = WIDER[stated]
     found = analysis.analysed(words.split(), asked=[tuple(named)])
     assert groups(found) == {frozenset(named)} and [str(rule) for rule in found.rules] == [stated]
-    assert groups(analysis.analysed(words.split())) == set()  # with no sound named a wider rule is not tried
+    # With no sound named a wider rule is stated only where it has a reason.
+    unasked = analysis.analysed(words.split())
+    assert [str(rule) for rule in unasked.rules] == ([stated] if stated in REASONED_WIDER else [])
+
+
+def test_a_wider_rule_with_no_reason_is_not_stated_unasked() -> None:
+    greek = "kozmos zmirni sfera spiti zvino stoma isos mesa zɣuros sosto azvestis skilos plizmenos ksilo θalasa".split()
+    assert [str(rule) for rule in analysis.analysed(greek).rules] == ["/s/ is [z] before a voiced consonant"]
+
+
+def test_of_two_rules_that_fit_as_well_the_one_that_names_the_reason_is_stated() -> None:
+    velars = "kʷota kʷuli akʷo ikʷu ɡʷoma ɡʷuri aɡʷo eɡʷu kami keli kisa aka eki ɡati ɡeno ɡilu aɡa iɡe tak".split()
+    assert [str(rule) for rule in analysis.analysed(velars).rules] == ["/k/ is [kʷ] before a rounded vowel", "/ɡ/ is [ɡʷ] before a rounded vowel"]
+    harmony = "kyto mynu sylo typu nymo pyku lyko kita mina sile tipa nime pika kit sim til".split()
+    assert [str(rule) for rule in analysis.analysed(harmony).rules] == ["/i/ is [y] where a rounded vowel follows the sound after"]
+
+
+def test_a_class_of_two_terms_may_stand_on_either_side() -> None:
+    found = analysis.analysed("ʃi iʃ ʃika miʃ kiʃa sa as suka mus kosa aʃi iʃa sela pes".split())
+    assert [str(rule) for rule in found.rules] == ["/s/ is [ʃ] next to a close front vowel"]
 
 
 def test_a_wider_rule_holds_by_the_sounds_beyond_the_neighbours_where_they_are_given() -> None:

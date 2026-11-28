@@ -10,7 +10,7 @@ from importlib.resources import files
 from typing import NamedTuple
 
 from . import alphabet
-from .surroundings import EDGE, _SCALED, Rule, _classes, _of, heard
+from .surroundings import _SCALED, EDGE, Rule, Wide, _classes, _of, heard
 
 AT_END = frozenset({"voiceless", "no audible release", "glottalized", "velarized", "velarized or pharyngealized", "long"})
 AT_START = frozenset({"aspirated"})
@@ -87,7 +87,11 @@ def _met(rule: Rule, mine: set[tuple[str, str]], known: Lessons) -> bool:
     surroundings of a class that these surroundings are of too."""
     steps = _steps(rule.there, rule.elsewhere)
     if rule.either:
-        return all(any(frozenset({term}) in known.get((step, "beside"), ()) for term in rule.after or ()) for step in steps)
+        # Next to a class is before it or after it: what a solved problem has shown on one side of such neighbours
+        # is a reason beside them.
+        beside = [_of(sound) for place in mine for sound in place if rule.after <= _of(sound)]
+        common = frozenset.intersection(*beside) if beside else frozenset()
+        return all(any(terms <= common for name in ("beside", "before", "after") for terms in known.get((step, name), ())) for step in steps)
     common = {name: frozenset.intersection(*(_of(place[side]) for place in mine))
               for side, name, wanted in ((0, "before", rule.before), (1, "after", rule.after)) if wanted is not None}
     return all(any(terms <= has for name, has in common.items() for terms in known.get((step, name), ())) for step in steps)
@@ -97,6 +101,40 @@ def natural(rule: Rule, mine: set[tuple[str, str]], known: Lessons | None = None
     """Whether the confined sound has a reason to be as it is where it is: by the rules that hold whatever the change,
     or by what solved problems have shown (those of the package's own book when none are given)."""
     return _general(rule, mine) or _met(rule, mine, lessons() if known is None else known)
+
+
+def stated_by_reason(rule: Rule) -> int:
+    """How many terms of a rule's classes are what the confined sound gains, or kin to it: of two rules that fit the
+    words as well, the one that names the reason says more (labialized before a rounded vowel, not before a back
+    one where every rounded vowel met is back)."""
+    gained = alphabet.described(rule.there) - alphabet.described(rule.elsewhere)
+    reason = gained.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if gained & mine))
+    return sum(len(wanted & reason) for part in (rule, rule.also) if part is not None
+               for wanted in (part.before, part.after, part.behind, part.beyond) if wanted is not None)
+
+
+def natural_wider(rule: Rule, mine: set[Wide], known: Lessons | None = None) -> bool:
+    """Whether a rule beyond the neighbours, or of two places, has its reason. Each of its places must have one: a
+    place the neighbours state by ``natural``; a place stated by a sound beyond a neighbour when the confined
+    sound is a vowel, every such farther sound is a vowel, and a height, a backness or a rounding that the
+    confined sound gains is said of them all (a vowel taking after the next vowel across a consonant)."""
+    of_vowels = frozenset({*alphabet.HEIGHTS, *alphabet.BACKNESSES, *alphabet.ROUNDINGS})
+    gained = (_of(rule.there) - _of(rule.elsewhere)) & of_vowels
+    for part in (rule, rule.also):
+        if part is None:
+            continue
+        alone = Rule(rule.elsewhere, rule.there, part.before, part.after, part.either, part.behind, part.beyond)
+        here = {place for place in mine if alone.holds(place[1], place[2], place[0], place[3])}
+        if not here:
+            return False
+        if part.behind is None and part.beyond is None:
+            if not natural(alone, {(place[1], place[2]) for place in here}, known):
+                return False
+            continue
+        far = [_of(place[at]) for place in here for at, wanted in ((0, part.behind), (3, part.beyond)) if wanted is not None]
+        if not all("vowel" in terms for terms in far) or not gained & frozenset.intersection(*far):
+            return False
+    return True
 
 
 def _steps(there: str, root: str) -> frozenset[Step]:

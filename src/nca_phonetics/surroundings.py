@@ -42,7 +42,8 @@ class Rule:
     def place(self) -> str:
         """Where the phoneme is said the second way, in words."""
         def named(terms: frozenset[str]) -> str:
-            kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral"}) \
+            kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS)
+                                       | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral"}) \
                 else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
             return " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
 
@@ -172,8 +173,17 @@ def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]]) -> Iterator[
     if not after and not before:
         beside = sorted(frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}, key=lambda term: _rank(frozenset({term})))
         tried += len(beside)
-        for term in [term for term in beside if not any(term in _of(a) | _of(b) for a, b in other)][:MOST]:
+        one = [term for term in beside if not any(term in _of(a) | _of(b) for a, b in other)][:MOST]
+        for term in one:
             yield (frozenset({term}), frozenset({term}), True), tried
+        if not one:  # no one term on either side: a class of two terms said of one and the same neighbour
+            def beside_all(terms: frozenset[str], places: set[tuple[str, str]]) -> list[bool]:
+                return [terms <= _of(a) or terms <= _of(b) for a, b in places]
+
+            two = [terms for terms in map(frozenset, combinations(beside, 2)) if all(beside_all(terms, mine))]
+            tried += len(two)
+            for terms in sorted((terms for terms in two if not any(beside_all(terms, other))), key=_rank)[:MOST]:
+                yield (terms, terms, True), tried
     left = sorted(frozenset.intersection(*(_of(a) for a, _ in mine)), key=lambda term: _rank(frozenset({term})))
     right = sorted(frozenset.intersection(*(_of(b) for _, b in mine)), key=lambda term: _rank(frozenset({term})))
     found = 0
@@ -193,7 +203,9 @@ one after that."""
 def _far(root: str, there: str, mine: set[Wide], other: set[Wide]) -> Rule | None:
     """A rule that tells ``mine`` from ``other`` by one term of a sound beyond a neighbour, alone or with one term of
     a neighbour: the plainest found, the sound after before the sound before."""
-    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: _rank(frozenset({term}))) for at in range(4)]
+    gained = alphabet.described(there) - alphabet.described(root)  # a term the sound itself gains is the likelier reason, and is tried first
+    common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, _rank(frozenset({term}))))
+              for at in range(4)]
     theirs = [[_of(place[at]) for at in range(4)] for place in other]
     for far in (3, 0):
         for term in common[far]:
