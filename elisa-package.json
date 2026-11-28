@@ -5,7 +5,7 @@
   "summary": "A listener for speech sounds that keeps a phone alike across speakers, with the phonetic alphabet and a first course's analyses.",
   "code": {
     "git": "https://github.com/neuralcomputeragent/nca-phonetics",
-    "license": null
+    "license": "0BSD"
   },
   "requires": {
     "core": ">=0.1.0",
