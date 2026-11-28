@@ -32,6 +32,8 @@ needs only NumPy and the core.
 | `phonetics/said-of-parts` | a `phonetics.underlying-forms`; a `phonetics.gloss` | `phonetics.ipa`: the word of those parts as it is said, with a space between its sounds |
 | `phonetics/stress-of` | a sequence of `phonetics.ipa`: words with their stress marked (`paˈlata`) | `phonetics.stress-placement`: where stress falls in the language, in words; no statement where it belongs to each word |
 | `phonetics/stress-in` | a `phonetics.stress-placement`; a `phonetics.ipa`: a word | `phonetics.ipa`: the word with its stress marked |
+| `phonetics/shape-of` | a sequence of `phonetics.ipa`: a language's words | `phonetics.syllable-shape`: what may begin and end a syllable of it |
+| `phonetics/could-be-words` | a `phonetics.syllable-shape`; a sequence of `phonetics.ipa`: words | a sequence of `phonetics.ipa`: those of them the language could have |
 | `phonetics/write-down` | `phonetics.waveform-16k` | `phonetics.ipa`: the sounds heard, in order, each as a symbol of the alphabet, with a space between |
 | `phonetics/write-down-in` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`: the symbols to choose among, such as one language's sounds | `phonetics.ipa` |
 | `phonetics/level` | a sequence of `phonetics.waveform-16k`: stretches of one speaker in one room | `phonetics.level`: the mean and the spread of each of forty bands over them |
@@ -359,6 +361,16 @@ a syllable left alone at the far edge stressed or not, and the main stress the f
 set of twelve: eight such patterns in made-up words, and Pintupi, Maranungku, Weri and Warao as the handbooks on
 stress give them, a word of each kept back: 12 of 12, where 11 was said. Not stated: feet that go by weight, a main
 stress placed apart from the feet, stress by the part of a word, and vowels that change with stress.
+
+The shape of a syllable (`nca_phonetics.shapes`, since 0.39.0) is read off a language's words: a run of consonants
+may begin a syllable if a word begins with it and end one if a word ends with it; one consonant between two vowels
+begins a syllable; a consonant of a run of two at an edge may stand there alone; and where the first and the second
+of two consonants at an edge are each a class among the language's consonants, any two of those classes may stand
+there (`pr`, `tl`, `kr` let `tr` through). The module gives the shape as a course writes it (`C(C)V(C)`), says what
+the pairs are (a plosive and then a liquid), and judges whether a made-up word could be the language's: each run
+between its vowels must cut into an end and a beginning. A first set of eight made-up languages gave 2 of 8 where 7
+was said: the module went by word edges alone, and three of my keys were at fault. Mended, a second set of eight
+gave 7 of 8, as said. A run that only ever stands inside words is still refused.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most

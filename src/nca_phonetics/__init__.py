@@ -11,7 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet, alternations, analysis, stress, writing
+from . import alphabet, alternations, analysis, shapes, stress, writing
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -19,13 +19,13 @@ from .hearing import between, heard, level, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "CUT", "FIND", "GLOSS", "HEARD",
+__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "COULD_BE", "CUT", "FIND", "GLOSS", "HEARD",
            "INTONE", "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
-           "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SAID_OF", "SITUATION", "SOUGHT", "SOUNDS",
+           "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SAID_OF", "SHAPE", "SHAPE_OF", "SITUATION", "SOUGHT", "SOUNDS",
            "STEP", "STRESS", "STRESS_IN", "STRESS_OF", "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDER", "UNDERLYING", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
            "WRITE_DOWN_IN", "WRITE_DOWN_KNOWING", "WRITE_DOWN_LEVELLED",
-           "Act", "Analysed", "AnalysedFor", "ClassOf", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
-           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "SaidOfParts", "Situation", "SoundOf", "StressIn", "StressOf",
+           "Act", "Analysed", "AnalysedFor", "ClassOf", "Compare", "CouldBe", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
+           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "SaidOfParts", "ShapeOf", "Situation", "SoundOf", "StressIn", "StressOf",
            "SymbolFor", "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Underneath", "Understand", "WriteDown", "WriteDownIn",
            "WriteDownKnowing", "WriteDownLevelled",
            "alphabet", "alternations", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
@@ -112,6 +112,11 @@ STRESS = Constructor("phonetics.stress-placement", "1", 0,
                      "stress belongs to each word.")
 STRESS_OF = Manifest("phonetics/stress-of", "1", Contract((seq_type(IPA.type()),), STRESS.type()))
 STRESS_IN = Manifest("phonetics/stress-in", "1", Contract((STRESS.type(), IPA.type()), IPA.type()))
+SHAPE = Constructor("phonetics.syllable-shape", "1", 0,
+                    "What a syllable of a language may be, as its words show: the runs of consonants that may begin one "
+                    "and those that may end one.")
+SHAPE_OF = Manifest("phonetics/shape-of", "1", Contract((seq_type(IPA.type()),), SHAPE.type()))
+COULD_BE = Manifest("phonetics/could-be-words", "1", Contract((SHAPE.type(), seq_type(IPA.type())), seq_type(IPA.type())))
 KNOWN = Constructor("phonetics.known-language", "1", 0,
                     "What transcribed texts of one language show: its sounds, and how often each follows those "
                     "before it.")
@@ -370,6 +375,24 @@ class StressIn:
         return placement.marked(word)
 
 
+class ShapeOf:
+    """What a syllable of a language may be, from its words in transcription."""
+
+    manifest = SHAPE_OF
+
+    def invoke(self, words: Any) -> shapes.Shape:
+        return shapes.shape(tuple(words))
+
+
+class CouldBe:
+    """Those of some transcribed words that a language with this syllable could have, in the order given."""
+
+    manifest = COULD_BE
+
+    def invoke(self, shape: shapes.Shape, words: Any) -> tuple[str, ...]:
+        return tuple(word for word in words if shape.could_be(word))
+
+
 class WriteDown:
     """The sounds heard in a waveform, in order, each as a symbol of the alphabet, with a space between."""
 
@@ -427,10 +450,10 @@ class WriteDownKnowing:
 
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES, CUT, GLOSS, UNDER, STRESS,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES, CUT, GLOSS, UNDER, STRESS, SHAPE,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
                             WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf, Underneath, SaidOfParts,
-                            StressOf, StressIn)))
-    return store.put(Composite("phonetics", "29", tuple(store.put(item) for item in items)))
+                            StressOf, StressIn, ShapeOf, CouldBe)))
+    return store.put(Composite("phonetics", "30", tuple(store.put(item) for item in items)))
