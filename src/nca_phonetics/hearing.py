@@ -156,6 +156,21 @@ def _swept(frames: np.ndarray, kept: dict[str, np.ndarray], name: str, backwards
     return out
 
 
+def _swept_long(frames: np.ndarray, kept: dict[str, np.ndarray], name: str, backwards: bool) -> np.ndarray:
+    """One recurrent pass with a memory kept beside the state (four gates where ``_swept`` has three), over the whole
+    stretch, forwards or backwards."""
+    given = frames @ kept[name + ".in"].T + kept[name + ".in_bias"]
+    recur, bias, wide = kept[name + ".state"], kept[name + ".state_bias"], given.shape[1] // 4
+    state, memory, out = np.zeros(wide, np.float32), np.zeros(wide, np.float32), np.empty((len(frames), wide), np.float32)
+    for t in range(len(frames) - 1, -1, -1) if backwards else range(len(frames)):
+        total = given[t] + recur @ state + bias
+        gates = 1.0 / (1.0 + np.exp(np.minimum(-total, 80.0)))  # a shut gate, without overflow
+        memory = gates[wide:2 * wide] * memory + gates[:wide] * np.tanh(total[2 * wide:3 * wide])
+        state = gates[3 * wide:] * np.tanh(memory)
+        out[t] = state
+    return out
+
+
 def _unit(rows: np.ndarray) -> np.ndarray:
     return rows / (np.linalg.norm(rows, axis=1, keepdims=True) + 1e-8)
 

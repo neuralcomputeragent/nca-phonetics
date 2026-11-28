@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from . import alphabet
-from .hearing import Level, _convolved, _near, _swept, _unit, _whole, bands, samples
+from .hearing import Level, _convolved, _near, _swept, _swept_long, _unit, _whole, bands, samples
 
 
 HISTORY = 7
@@ -51,13 +51,21 @@ def fitted() -> tuple[str, ...]:
 
 def scored(frames: np.ndarray) -> np.ndarray:
     """Bands every 10 ms to one row every 20 ms: the score for nothing, then for each term the reader knows."""
-    kept = _reader()[0]
-    given = np.concatenate([_unit(_whole(frames)), _unit(_near(frames)), frames], 1)
+    return _scored(frames, _reader()[0])
+
+
+def _scored(frames: np.ndarray, kept: dict[str, np.ndarray]) -> np.ndarray:
+    """``scored`` by a reader's arrays. A reader whose first step takes as many numbers a frame as there are bands
+    reads the bands alone; another reads what the two listeners keep with the bands beside it. A reader whose
+    recurrent steps have four gates keeps a memory beside its state."""
+    alone = kept["front0"].shape[1] == 5 * frames.shape[1]
+    given = frames if alone else np.concatenate([_unit(_whole(frames)), _unit(_near(frames)), frames], 1)
     given = _convolved(given, kept["front0"], kept["front0_bias"])
     given = _convolved(given, kept["front1"], kept["front1_bias"])[::2]
+    sweep = _swept_long if len(kept["along0.forth.state"]) == 4 * kept["along0.forth.state"].shape[1] else _swept
     layer = 0
     while f"along{layer}.forth.in" in kept:
-        given = np.concatenate([_swept(given, kept, f"along{layer}.forth", False), _swept(given, kept, f"along{layer}.back", True)], 1)
+        given = np.concatenate([sweep(given, kept, f"along{layer}.forth", False), sweep(given, kept, f"along{layer}.back", True)], 1)
         layer += 1
     return given @ kept["names"].T + kept["names_bias"]
 
