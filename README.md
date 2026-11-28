@@ -322,7 +322,8 @@ one, so that a sound recurring with a part goes to that part. The count alone ca
 to five stems from five ways of a suffix, so the likeliest cuttings are each reasoned over as above, and the one
 kept is the one whose account states the words most briefly: the sounds of the parts underneath, and for each
 rule its places and its strain. The answer says how it cut the words (`found.cut`). The sixty problems above with
-their hyphens taken out: 46 right, by the same scoring. The fourteen missed are mostly a stem whose last sound is
+their hyphens taken out: 45 right on this version (46 before fewer sounds underneath were preferred), by the
+same scoring. Those missed are mostly a stem whose last sound is
 dropped or changed in the bare word (`pla`, `plana`), where the short stem and a longer suffix list as briefly,
 and three problems where no cutting within reach has an account.
 
