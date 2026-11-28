@@ -11,7 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet, alternations, analysis, writing
+from . import alphabet, alternations, analysis, stress, writing
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -22,10 +22,10 @@ from .telling import Tokens, Told, learner, tell, told
 __all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "CUT", "FIND", "GLOSS", "HEARD",
            "INTONE", "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
            "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SAID_OF", "SITUATION", "SOUGHT", "SOUNDS",
-           "STEP", "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDER", "UNDERLYING", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
+           "STEP", "STRESS", "STRESS_IN", "STRESS_OF", "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDER", "UNDERLYING", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
            "WRITE_DOWN_IN", "WRITE_DOWN_KNOWING", "WRITE_DOWN_LEVELLED",
            "Act", "Analysed", "AnalysedFor", "ClassOf", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
-           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "SaidOfParts", "Situation", "SoundOf",
+           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "SaidOfParts", "Situation", "SoundOf", "StressIn", "StressOf",
            "SymbolFor", "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Underneath", "Understand", "WriteDown", "WriteDownIn",
            "WriteDownKnowing", "WriteDownLevelled",
            "alphabet", "alternations", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
@@ -106,6 +106,12 @@ UNDER = Constructor("phonetics.underlying-forms", "1", 0,
                     "by which a sound underneath is said otherwise, dropped, or put in. Empty where no account stands.")
 UNDERLYING = Manifest("phonetics/underlying", "1", Contract((seq_type(CUT.type()), seq_type(GLOSS.type())), UNDER.type()))
 SAID_OF = Manifest("phonetics/said-of-parts", "1", Contract((UNDER.type(), GLOSS.type()), IPA.type()))
+STRESS = Constructor("phonetics.stress-placement", "1", 0,
+                     "Where stress falls in the words of a language, as words marked for it show: a syllable counted from "
+                     "an edge of the word, or a heavy syllable with a counted one where none is heavy. No statement where "
+                     "stress belongs to each word.")
+STRESS_OF = Manifest("phonetics/stress-of", "1", Contract((seq_type(IPA.type()),), STRESS.type()))
+STRESS_IN = Manifest("phonetics/stress-in", "1", Contract((STRESS.type(), IPA.type()), IPA.type()))
 KNOWN = Constructor("phonetics.known-language", "1", 0,
                     "What transcribed texts of one language show: its sounds, and how often each follows those "
                     "before it.")
@@ -346,6 +352,24 @@ class SaidOfParts:
         return found.said(gloss.split("-"))
 
 
+class StressOf:
+    """Where stress falls in a language, from words transcribed with their stress marked."""
+
+    manifest = STRESS_OF
+
+    def invoke(self, words: Any) -> stress.Placement:
+        return stress.placed(tuple(words))
+
+
+class StressIn:
+    """A transcribed word with its stress marked where a language's placement puts it."""
+
+    manifest = STRESS_IN
+
+    def invoke(self, placement: stress.Placement, word: str) -> str:
+        return placement.marked(word)
+
+
 class WriteDown:
     """The sounds heard in a waveform, in order, each as a symbol of the alphabet, with a space between."""
 
@@ -403,9 +427,10 @@ class WriteDownKnowing:
 
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES, CUT, GLOSS, UNDER,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES, CUT, GLOSS, UNDER, STRESS,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
-                            WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf, Underneath, SaidOfParts)))
-    return store.put(Composite("phonetics", "28", tuple(store.put(item) for item in items)))
+                            WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf, Underneath, SaidOfParts,
+                            StressOf, StressIn)))
+    return store.put(Composite("phonetics", "29", tuple(store.put(item) for item in items)))

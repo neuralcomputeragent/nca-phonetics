@@ -30,6 +30,8 @@ needs only NumPy and the core.
 | `phonetics/class-of` | a sequence of `phonetics.ipa`: some sounds; a sequence of `phonetics.ipa`: the sounds of their language | `phonetics.sound-class`: the class they are among those sounds in a phonetician's words (`voiceless plosive`), or `no class` |
 | `phonetics/underlying` | a sequence of `phonetics.cut-word`: words with a hyphen between their parts; a sequence of `phonetics.gloss`: the names of each word's parts | `phonetics.underlying-forms`: what each part is underneath, and the rules by which it is said as it is |
 | `phonetics/said-of-parts` | a `phonetics.underlying-forms`; a `phonetics.gloss` | `phonetics.ipa`: the word of those parts as it is said, with a space between its sounds |
+| `phonetics/stress-of` | a sequence of `phonetics.ipa`: words with their stress marked (`paˈlata`) | `phonetics.stress-placement`: where stress falls in the language, in words; no statement where it belongs to each word |
+| `phonetics/stress-in` | a `phonetics.stress-placement`; a `phonetics.ipa`: a word | `phonetics.ipa`: the word with its stress marked |
 | `phonetics/write-down` | `phonetics.waveform-16k` | `phonetics.ipa`: the sounds heard, in order, each as a symbol of the alphabet, with a space between |
 | `phonetics/write-down-in` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`: the symbols to choose among, such as one language's sounds | `phonetics.ipa` |
 | `phonetics/level` | a sequence of `phonetics.waveform-16k`: stretches of one speaker in one room | `phonetics.level`: the mean and the spread of each of forty bands over them |
@@ -339,7 +341,18 @@ where each has its own place. One thing followed: changes that differ only by a 
 the mouth (`d` let through as a dental beside `b` and `ɡ` let through where they are) are alike, so a chain in
 which voiceless stops are voiced between vowels while voiced ones are let through there is stated with stops
 underneath. Not reached there: a chain of vowels at the end of a word, and a place that takes four unlike sounds.
-Stress is not tried.
+
+Stress (`nca_phonetics.stress`, since 0.37.0) is placed from words marked for it. The statements tried are those a
+first course knows, the plainest first: a syllable counted from an edge of the word (the first, the last, the one
+before the last, the second, the third from either edge); the last syllable if heavy and else the one before, the
+one before the last if heavy and else the third from the end, and the three together; the first or the last heavy
+syllable of the word with a counted syllable where none is heavy. A syllable is heavy by a long vowel, or by a long
+vowel or a closing consonant, or (where the words have no long vowel) by a closing consonant, and a word's last
+consonant may be left uncounted. Syllables are cut by the words: of the consonants between two vowels the second
+vowel takes the longest run some word begins with. The first statement that places every marked word is given;
+where none does, stress belongs to each word. A first set of twelve such problems, written by the hand that wrote
+the list and so a check of the code more than a measure: 12 of 12. Not stated: second stresses, feet counted in
+twos, stress by the part of a word, and vowels that change with stress.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most
