@@ -344,6 +344,11 @@ the mouth (`d` let through as a dental beside `b` and `ɡ` let through where the
 which voiceless stops are voiced between vowels while voiced ones are let through there is stated with stops
 underneath. Not reached there: a chain of vowels at the end of a word, and a place that takes four unlike sounds.
 
+An account's rules are also given as a phonologist states them (`nca_phonetics.stating`, since 0.40.0): rules of
+several sounds with one change in one place are said once, of the class those sounds are among the sounds
+underneath in the words (`voiced plosives are voiceless before a voiceless sound`, `consonants are dropped at the
+end of a word`); a rule alone, or sounds that are no class, keep the words they had.
+
 Stress (`nca_phonetics.stress`, since 0.37.0) is placed from words marked for it. The statements tried are those a
 first course knows, the plainest first: a syllable counted from an edge of the word (the first, the last, the one
 before the last, the second, the third from either edge); the last syllable if heavy and else the one before, the
