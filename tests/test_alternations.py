@@ -341,3 +341,10 @@ def test_a_sound_at_the_edge_of_a_part_that_the_words_show_one_way_only() -> Non
                                           "sin-kira=their-knife tabo=rope sin-tabo=their-rope sin-uma=their-field ʔeni=mother"))
     assert found is not None and parts(found, "father", "mother", "field") == ["ata", "eni", "uma"]  # the sound is put in, not underneath
     assert found.said(["field"]) == "ʔ u m a" and found.said(["their", "mother"]) == "s i n e n i"
+
+
+def test_a_sound_put_in_is_stated_against_the_places_where_another_is_put_in() -> None:
+    found = alternations.underlying(words("pam=salt pam-bri=salt-y ton=dust ton-dri=dust-y siŋ-ɡri=frost-y siŋ=frost kol=oil kol-ri=oil-y tu=dew "
+                                          "tu-ri=dew-y nem=moss kun=sand"))
+    assert found is not None and parts(found, "y") == ["ri"]  # a stop of the nasal's place is put in, not one stop said three ways
+    assert found.said(["moss", "y"]) == "n e m b r i" and found.said(["sand", "y"]) == "k u n d r i"

@@ -366,7 +366,8 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                         (mine if sound == second else other).add(_beside(under, at, part))
                     at += 1
                 elif sound:  # put in before the sound underneath that comes next
-                    (here if sound == second and (name, within) in kinds[kind] else never).add(at)
+                    mate = (name, within) in kinds[kind]  # another sound of this alternation put in here counts against the rule
+                    (here if sound == second and mate else never if not mate or sound == skip else set()).add(at)
             if not first:
                 mine |= {_between(under, at, part) for at in here}
                 other |= {_between(under, at, part) for at in range(len(under) + 1) if at not in here | never}
