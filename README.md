@@ -313,6 +313,11 @@ puts a sound in and the sound stands nowhere else, it is not underneath in a par
 drops a sound and nothing ever stands in surroundings of the sort the sound stands in, a part met only without
 it has it. Of accounts otherwise alike, the one with fewer sounds underneath is kept (a glottal stop before every
 vowel that begins a word is put in, not underneath and dropped after a prefix). The eighth set then gives 9.
+
+A ninth set, of the plainer kinds left, run once on 0.33.0: 9 of 12, where 8 was said, and 11 by its tests; first
+runs over nine sets are 58 of 108. One thing followed from it: a rule that makes a consonant fuller just before a
+vowel is counted no reason, whatever the lessons say of its change, so that `t` said as a glottal stop where a
+syllable ends is not turned into a glottal stop said as `t` before a vowel.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and

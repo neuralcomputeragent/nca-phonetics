@@ -482,7 +482,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             taken = min((stated(offered, by_change) for by_change in (False, True)),
                         key=lambda some: len({(where(rule), changed(item, rule)) for item, rule in some.items()}))
             rules = list({(where(rule), changed(item, rule)): rule for item, rule in taken.items()}.values())
-            reasons = sum(reasoned(item, rule) for item, rule in taken.items())
+            reasons = sum(reasoned(item, rule) and not _weak(rule) for item, rule in taken.items())  # no reason makes a consonant fuller before a vowel
             weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), -sum(map(_weak, rules)), -sum(map(bool, has.values())), *map(sum, zip(*map(_told, taken.values()))),
                              -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values())), taken, has, offered, ahead))
 
