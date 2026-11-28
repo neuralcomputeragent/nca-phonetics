@@ -11,8 +11,10 @@ places. The chart is that of the International Phonetic Association as revised i
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import combinations
 
 _CONSONANTS = """
 plosive: bilabial p b, alveolar t d, retroflex ʈ ɖ, palatal c ɟ, velar k ɡ, uvular q ɢ, epiglottal ʡ -, glottal ʔ -
@@ -338,3 +340,71 @@ def broader(terms: frozenset[str]) -> frozenset[str]:
     if not terms & {"implosive", "click", "ejective"}:
         out.add("pulmonic")
     return frozenset(out)
+
+
+_PARTS = ("labial", "coronal", "dorsal", "laryngeal")
+
+
+def _all_said(sound: str) -> frozenset[str]:
+    """What is said of a sound with its broader classes. A sonorant of which no voicing is said is voiced. A vowel
+    is also high, mid or low, and front or back where it is nearly so; the chart's open front unrounded vowel, the
+    letter most languages use for their one open vowel, is counted as neither."""
+    terms = described(sound)
+    wide = set(broader(terms))
+    if "sonorant" in wide and not terms & frozenset(VOICINGS):
+        wide.add("voiced")
+    if is_vowel(terms):
+        if terms >= {"open", "front", "unrounded"}:
+            terms = terms - {"front"}
+        wide.add("high" if terms & {"close", "near-close"} else "low" if terms & {"open", "near-open"} else "mid")
+        wide |= {side for side in ("front", "back") if "near-" + side in terms}
+    return terms | wide
+
+
+def _plainness(term: str) -> float:
+    """How readily a class is named by a term: a manner first, then a broader kind of sound, then what only
+    qualifies one (a voicing, a place, a height), and a part of the mouth last."""
+    if term in ("consonant", "vowel"):
+        return 0.0
+    if term in MANNERS:
+        return 1.0
+    if term in CLASSES:
+        return 2.5 if term in _PARTS or term == "pulmonic" else 1.5
+    return 2.0
+
+
+def class_of(symbols: Collection[str], among: Collection[str]) -> frozenset[str] | None:
+    """The class that some sounds are among a language's sounds: the fewest terms said of every one of ``symbols``
+    and of no other sound of ``among``, the broader classes counted as terms. Of two classes as short the one that
+    names a kind of sound is taken, and the narrower kind first: ``voiced plosive`` before ``voiced obstruent``
+    where the two are the same sounds, ``sonorant consonant`` before ``voiced consonant``. Nothing where whatever
+    is said of them all is said of another sound too: then they are no class of that language."""
+    mine = {symbol(described(sound)) for sound in symbols}
+    if not mine:
+        return None
+    common = frozenset.intersection(*(_all_said(sound) for sound in mine))
+    others = [_all_said(sound) for sound in {symbol(described(sound)) for sound in among} - mine]
+    if any(common <= has for has in others):
+        return None
+    for size in range(len(common) + 1):
+        fitting = [frozenset(terms) for terms in combinations(sorted(common), size) if not any(has.issuperset(terms) for has in others)]
+        if fitting:
+            return min(fitting, key=lambda terms: (sum(_plainness(term) for term in terms), sorted(terms)))
+    return None
+
+
+_CLASS_ORDER = tuple(dict.fromkeys((
+    *ORDER[:ORDER.index(HEIGHTS[0])], "high", "mid", "low", *ORDER[ORDER.index(HEIGHTS[0]):ORDER.index(PLACES[0])], *_PARTS, "pulmonic",
+    *ORDER[ORDER.index(PLACES[0]):], "sibilant", "liquid", "rhotic", "glide", "continuant", "obstruent", "sonorant", "consonant", "vowel")))
+
+
+def class_label(terms: frozenset[str]) -> str:
+    """A class in the order a phonetician says it: ``voiceless plosive``, ``close front vowel``, ``coronal consonant``."""
+    unknown = terms - frozenset(_CLASS_ORDER)
+    if unknown:
+        raise Unknown(f"not terms of a class: {sorted(unknown)}")
+    words = [term for term in _CLASS_ORDER if term in terms]
+    if not terms & (frozenset(MANNERS) | frozenset(CLASSES) - frozenset(_PARTS) - {"pulmonic"}):  # nothing that names a kind of sound
+        of_vowels = frozenset(HEIGHTS) | frozenset(BACKNESSES) | frozenset(ROUNDINGS) | {"high", "low"}
+        words.append("vowel" if terms & of_vowels else "consonant" if terms & (frozenset(PLACES) | frozenset(_JOINED.values()) | frozenset(_PARTS)) else "sound")
+    return " ".join(words)

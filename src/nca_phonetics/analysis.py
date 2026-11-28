@@ -59,6 +59,30 @@ class Analysis:
     rules: tuple[Rule, ...]
     phonemes: tuple[tuple[str, ...], ...]
 
+    def phonemic(self, word: str) -> str:
+        """A transcribed word as its phonemes: each sound written as the way its phoneme is said elsewhere, with a
+        space between. A sound the analysis never met stands as it is."""
+        home = {sound: phoneme[0] for phoneme in self.phonemes for sound in phoneme}
+        return " ".join(home.get(sound, sound) for sound in heard(word))
+
+    def said(self, word: str) -> str:
+        """A word given by its phonemes as it is said: each phoneme in the way its rules give between its neighbours
+        as they are themselves said, so that a rule which waits on another's outcome gets it. Where two rules hold
+        in one place the one that says more of the place is taken."""
+        ways = {phoneme[0]: [rule for rule in self.rules if rule.there in phoneme] for phoneme in self.phonemes}
+        homes = self.phonemic(word).split()
+        now = list(homes)
+        for _ in range(len(homes) + 1):
+            padded = (EDGE, EDGE, *now, EDGE, EDGE)
+            again = []
+            for at, home in enumerate(homes):
+                holding = [rule for rule in ways.get(home, ()) if rule.holds(padded[at + 1], padded[at + 3], padded[at], padded[at + 4])]
+                again.append(max(holding, key=Rule.terms).there if holding else home)
+            if again == now:
+                break
+            now = again
+        return " ".join(now)
+
 
 @dataclass(frozen=True)
 class _Pair:

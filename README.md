@@ -25,6 +25,9 @@ needs only NumPy and the core.
 | `phonetics/transcribed` | `phonetics.ipa`: a transcription | `phonetics.transcribed-sounds`: its sounds, tones and the signs between them in order, each sound with what is said of it |
 | `phonetics/analysed` | a sequence of `phonetics.ipa`: a language's words in transcription | `phonetics.phonemic-analysis`: a pair of words for every two sounds that contrast, the rules by which one phoneme is said two ways (`/s/ is [ʃ] before a close front vowel`), and the phonemes |
 | `phonetics/analysed-for` | a language's words in transcription; a sequence of groups of `phonetics.ipa`: the sounds a question names | `phonetics.phonemic-analysis` of those sounds: each group asked whether it is one phoneme |
+| `phonetics/phonemic` | a `phonetics.phonemic-analysis`; `phonetics.ipa`: a word in transcription | `phonetics.phonemic-form`: the word as its phonemes, each written as its phoneme is said elsewhere, with a space between |
+| `phonetics/said-as` | a `phonetics.phonemic-analysis`; a `phonetics.phonemic-form` | `phonetics.ipa`: the word as the rules of the analysis have it said |
+| `phonetics/class-of` | a sequence of `phonetics.ipa`: some sounds; a sequence of `phonetics.ipa`: the sounds of their language | `phonetics.sound-class`: the class they are among those sounds in a phonetician's words (`voiceless plosive`), or `no class` |
 | `phonetics/write-down` | `phonetics.waveform-16k` | `phonetics.ipa`: the sounds heard, in order, each as a symbol of the alphabet, with a space between |
 | `phonetics/write-down-in` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`: the symbols to choose among, such as one language's sounds | `phonetics.ipa` |
 | `phonetics/level` | a sequence of `phonetics.waveform-16k`: stretches of one speaker in one room | `phonetics.level`: the mean and the spread of each of forty bands over them |
@@ -67,7 +70,14 @@ one (the ring makes a voiced sound voiceless, the bridge an alveolar one dental)
 sound (a plosive let go as a fricative is an affricate at the fricative's place; two sounds of one manner are that
 manner at both places). So a symbol nobody listed is read by its parts, and `symbol` writes the letter with the fewest
 marks for anything that can be said. `sharing` gives the letters of a class (`voiced fricative`, `sibilant`,
-`front rounded vowel`), `shared` what a set of symbols has in common, `difference` what two symbols differ in. With the
+`front rounded vowel`), `shared` what a set of symbols has in common, `difference` what two symbols differ in.
+`class_of` gives the class some sounds are among the sounds of a language: the fewest terms said of each of them and
+of no other sound there, so `b d ɡ` are the voiced plosives of Spanish and `p s m` are no class of it. A vowel is
+then also high, mid or low, and front or back where it is nearly so, since a course's classes span two steps of the
+chart; of two classes as short the one that names a kind of sound is taken, the narrower kind first. Of 24 such
+questions over six languages, written before any was run, 22 were answered as a course would on the first run (it
+said `voiced obstruent` for the voiced plosives of a language with no other voiced obstruent, and `continuant` for
+two fricatives), and all 24 once the choice among classes as short was settled as above. With the
 four operations the kernel plans from a wording to its symbol and back. The tests hold the module against a second
 writing of the chart, every letter by its code point with a phonetician's wording. Of the 22,825 sounds phoneticians
 marked in words of 95 languages (571 different symbols), 99.5% are read as one sound, 0.35% as a run of two (glides
@@ -146,6 +156,13 @@ more of the problems already seen and changed no answer on the two sets written 
 when three named problems were found that no class of the neighbours states, took the next set from 8 to 12. What
 is still missing with no sound named is a change whose reason no key shows and no general rule covers (`r` for `l`
 after coronals, a vowel creaky before a glottal stop), and any rule beyond the neighbours.
+
+An analysis also answers what a course asks next. `Analysis.phonemic` writes a word as its phonemes, and
+`Analysis.said` says a word given by its phonemes: each phoneme in the way its rules give between its neighbours as
+they are themselves said, so a rule that waits on another's outcome gets it (a vowel nasalized only before the velar
+nasal, where the nasal is velar only before a velar). Every word of every problem on file, 5,200 readings with and
+without the sounds named, comes back from its phonemic form as it was written; and of twelve phonemic words that are
+in no problem's data, all twelve were said as the key has them on the first run.
 
 ## Writing down
 

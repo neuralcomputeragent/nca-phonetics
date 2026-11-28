@@ -62,6 +62,11 @@ class Rule:
             place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"a {named(self.behind)} stands before the sound before")
         return place if self.also is None else f"{place}, or {self.also.place()}"
 
+    def terms(self) -> int:
+        """How much the rule says of its place: the terms of its classes, those of a second place among them."""
+        mine = sum(len(wanted) for wanted in (self.before, self.after, self.behind, self.beyond) if wanted is not None)
+        return mine + (self.also.terms() if self.also is not None else 0)
+
     def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None) -> bool:
         """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them count
         where the rule names them and they are given; one not given is taken to fit."""

@@ -5,14 +5,14 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from nca.abi import Request
+from nca.abi import Request, seq_type
 from nca.kernel import Kernel
 from nca.objects import Store
 from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import IPA, SAID, SOUNDS, WORDING, alphabet
+from nca_phonetics import CLASS, IPA, SAID, SOUNDS, WORDING, alphabet
 
 CHART = """
 0070 voiceless bilabial plosive | 0062 voiced bilabial plosive | 0074 voiceless alveolar plosive | 0064 voiced alveolar plosive
@@ -156,6 +156,26 @@ def test_what_two_symbols_differ_in() -> None:
     assert alphabet.difference("s", "ʃ") == (frozenset({"alveolar"}), frozenset({"postalveolar"}))
 
 
+def test_the_class_some_sounds_are_among_a_languages_sounds() -> None:
+    spanish = "p b t d k ɡ f s x t͡ʃ m n ɲ l r ɾ j w i e a o u".split()
+    for sounds, words in (("p t k", "voiceless plosive"), ("b d ɡ", "voiced plosive"), ("m n ɲ", "nasal"), ("l r ɾ", "liquid"),
+                          ("p b m", "bilabial consonant"), ("i u", "close vowel"), ("f s x", "fricative"), ("m n ɲ l r ɾ j w", "sonorant consonant")):
+        assert alphabet.class_label(alphabet.class_of(sounds.split(), spanish)) == words
+    assert alphabet.class_of("p s m".split(), spanish) is None  # whatever is said of all three is said of another sound too
+    assert alphabet.class_of(spanish, spanish) == frozenset() and alphabet.class_label(frozenset()) == "sound"
+    with pytest.raises(alphabet.Unknown):
+        alphabet.class_label(frozenset({"purple"}))
+
+
+def test_a_class_of_vowels_is_high_or_front_where_the_chart_has_two_steps_for_it() -> None:
+    german = "p b t d k ɡ f v s z ʃ ç x h m n ŋ l ʁ j i y e ø ɛ a o u ʊ ɪ œ ɔ".split()
+    assert alphabet.class_label(alphabet.class_of("i y ɪ u ʊ".split(), german)) == "high vowel"
+    assert alphabet.class_label(alphabet.class_of("i y e ø ɪ ɛ œ".split(), german)) == "front vowel"
+    assert alphabet.class_label(alphabet.class_of("y ø œ".split(), german)) == "front rounded vowel"
+    assert alphabet.class_label(alphabet.class_of("ç x".split(), german)) == "voiceless dorsal fricative"
+    assert alphabet.class_of("a".split(), german) == {"low"}  # the letter for the one open vowel is neither front nor back
+
+
 def test_a_transcription_falls_into_sounds_tones_and_signs() -> None:
     tokens = alphabet.parsed("[ˈtʰa˥˩.ma‿i | k\u0361pa\u0303ː]")
     assert [token.kind for token in tokens] == ["sign", "sound", "sound", "tone", "sign", "sound", "sound", "sign", "sound", "sign", "sound", "sound"]
@@ -185,3 +205,7 @@ def test_the_kernel_plans_from_a_wording_to_its_symbol_and_from_a_symbol_to_its_
     assert through(kernel(), Workspace(), budget=4)(asked).value == {"voiceless", "alveolar", "nasal"}
     asked = Request(SOUNDS.type(), ((IPA.type(), "pa"),), required=frozenset({0}))
     assert [token.text for token in through(kernel(), Workspace(), budget=4)(asked).value] == ["p", "a"]
+    asked = Request(CLASS.type(), ((seq_type(IPA.type()), ("p", "t", "k")), (seq_type(IPA.type()), tuple("ptkbdɡsmna"))), required=frozenset({0, 1}))
+    assert through(kernel(), Workspace(), budget=4)(asked).value == "voiceless plosive"
+    asked = Request(CLASS.type(), ((seq_type(IPA.type()), ("p", "s", "a")), (seq_type(IPA.type()), tuple("ptkbdɡsmna"))), required=frozenset({0, 1}))
+    assert through(kernel(), Workspace(), budget=4)(asked).value == "no class"

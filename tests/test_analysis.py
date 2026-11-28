@@ -12,7 +12,7 @@ from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import ANALYSIS, IPA, alphabet, analysis
+from nca_phonetics import ANALYSIS, IPA, PHONEMES, alphabet, analysis
 
 Where = Callable[[str, str], bool]
 
@@ -174,6 +174,35 @@ def test_a_wider_rule_is_not_made_of_a_few_meetings() -> None:
     assert found.rules == ()  # m twice and n four times: fifteen ways to deal them out, and a rule two sounds away would fit
 
 
+NASALS = "nata kano sen tanto kando ampa ombu simpo aŋka oŋɡu teŋko nimba naŋɡa pani".split()
+
+
+def test_a_word_is_written_as_its_phonemes_and_said_again_by_the_rules() -> None:
+    found = analysis.analysed(NASALS, [("n", "m", "ŋ")])
+    assert found.phonemic("aŋka") == "a n k a" and found.phonemic("ombu") == "o n b u"
+    assert found.said("a n k a") == "a ŋ k a" and found.said("tanpo") == "t a m p o" and found.said("nata") == "n a t a"
+    assert found.phonemic("aʒa") == "a ʒ a" and found.said("aʒa") == "a ʒ a"  # a sound it never met stands as it is
+
+
+def test_a_rule_that_waits_on_another_gets_its_outcome() -> None:
+    words = "ãŋka ĩŋɡo ũŋka ãŋɡu ĩŋki anta indo unto ana ino unu tan tin tun naka niku noka".split()
+    found = analysis.analysed(words, [("a", "ã"), ("i", "ĩ"), ("u", "ũ"), ("n", "ŋ")])
+    assert len(found.rules) == 4
+    for word in words:
+        assert found.said(found.phonemic(word)) == " ".join(analysis.heard(word))
+    # A vowel is nasalized before the velar nasal only, and the nasal is velar only as it is said before a velar.
+    assert found.phonemic("tũŋka") == "t u n k a" and found.said("t u n k a") == " ".join(analysis.heard("tũŋka"))
+    assert found.said("t u n t a") == "t u n t a"
+
+
+@pytest.mark.parametrize("name", sorted(analysis.book()))
+def test_every_word_of_a_solved_problem_comes_back_from_its_phonemes(name: str) -> None:
+    solved = analysis.book()[name]
+    for found in (analysis.analysed(solved.words), analysis.analysed(solved.words, solved.named or [p for p in solved.phonemes if len(p) > 1])):
+        for word in solved.words:
+            assert found.said(found.phonemic(word)) == " ".join(analysis.heard(word))
+
+
 def test_sounds_that_contrast_are_never_joined() -> None:
     found = analysis.analysed("pata bata tapa taba pita bita".split())
     assert found.rules == () and frozenset({"p", "b"}) in found.contrasts
@@ -196,3 +225,13 @@ def test_the_kernel_analyses_the_sounds_a_question_names() -> None:
     found = through(kernel, Workspace(), budget=4)(asked).value
     assert [set(phoneme) for phoneme in found.phonemes if len(phoneme) > 1] == [{"l", analysis.heard("ɫ")[0]}]
     assert len(found.rules) == 1
+
+
+def test_the_kernel_writes_a_word_phonemically_and_says_a_phonemic_form() -> None:
+    store = Store()
+    kernel = Kernel(install(store, discover(store).resolve("nca.phonetics")))
+    found = analysis.analysed(NASALS, [("n", "m", "ŋ")])
+    asked = Request(PHONEMES.type(), ((ANALYSIS.type(), found), (IPA.type(), "simpo")), required=frozenset({0, 1}))
+    assert through(kernel, Workspace(), budget=4)(asked).value == "s i n p o"
+    asked = Request(IPA.type(), ((ANALYSIS.type(), found), (PHONEMES.type(), "s i n p o")), required=frozenset({0, 1}))
+    assert through(kernel, Workspace(), budget=4)(asked).value == "s i m p o"

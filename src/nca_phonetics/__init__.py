@@ -19,13 +19,13 @@ from .hearing import between, heard, level, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "COMPARE", "FIND", "HEARD", "INTONE",
+__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "FIND", "HEARD", "INTONE",
            "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
-           "PAIR", "PLACE", "POINTED", "READ", "READING", "SAID", "SITUATION", "SOUGHT", "SOUNDS", "STEP",
+           "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SITUATION", "SOUGHT", "SOUNDS", "STEP",
            "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
            "WRITE_DOWN_IN", "WRITE_DOWN_KNOWING", "WRITE_DOWN_LEVELLED",
-           "Act", "Analysed", "AnalysedFor", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
-           "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader", "Reading", "Situation", "SoundOf", "SymbolFor",
+           "Act", "Analysed", "AnalysedFor", "ClassOf", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
+           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "Situation", "SoundOf", "SymbolFor",
            "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Understand", "WriteDown", "WriteDownIn",
            "WriteDownKnowing", "WriteDownLevelled",
            "alphabet", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
@@ -87,6 +87,16 @@ ANALYSED = Manifest("phonetics/analysed", "1", Contract((seq_type(IPA.type()),),
 ANALYSED_FOR = Manifest("phonetics/analysed-for", "1",
                         Contract((seq_type(IPA.type()), seq_type(seq_type(IPA.type()))), ANALYSIS.type()))
 TRANSCRIBED = Manifest("phonetics/transcribed", "1", Contract((IPA.type(),), SOUNDS.type()))
+PHONEMES = Constructor("phonetics.phonemic-form", "1", 0,
+                       "A word as its phonemes by an analysis: each written as its phoneme is said elsewhere, with a "
+                       "space between.")
+PHONEMIC = Manifest("phonetics/phonemic", "1", Contract((ANALYSIS.type(), IPA.type()), PHONEMES.type()))
+SAID_AS = Manifest("phonetics/said-as", "1", Contract((ANALYSIS.type(), PHONEMES.type()), IPA.type()))
+CLASS = Constructor("phonetics.sound-class", "1", 0,
+                    "The class some sounds are among a language's sounds, in a phonetician's words (voiceless plosive, "
+                    "front rounded vowel): the fewest terms said of each of them and of no other sound of the "
+                    "language. The words `no class` where no terms tell them from the rest.")
+CLASS_OF = Manifest("phonetics/class-of", "1", Contract((seq_type(IPA.type()), seq_type(IPA.type())), CLASS.type()))
 KNOWN = Constructor("phonetics.known-language", "1", 0,
                     "What transcribed texts of one language show: its sounds, and how often each follows those "
                     "before it.")
@@ -280,6 +290,34 @@ class AnalysedFor:
         return analysis.analysed(tuple(words), tuple(tuple(group) for group in groups))
 
 
+class Phonemic:
+    """A transcribed word as its phonemes by an analysis, each written as it is said elsewhere, with a space between."""
+
+    manifest = PHONEMIC
+
+    def invoke(self, found: analysis.Analysis, word: str) -> str:
+        return found.phonemic(word)
+
+
+class SaidAs:
+    """A word given by its phonemes as the rules of the analysis have it said, with a space between its sounds."""
+
+    manifest = SAID_AS
+
+    def invoke(self, found: analysis.Analysis, word: str) -> str:
+        return found.said(word)
+
+
+class ClassOf:
+    """The class that some sounds are among a language's sounds, or ``no class``."""
+
+    manifest = CLASS_OF
+
+    def invoke(self, sounds: Any, among: Any) -> str:
+        terms = alphabet.class_of(tuple(sounds), tuple(among))
+        return "no class" if terms is None else alphabet.class_label(terms)
+
+
 class WriteDown:
     """The sounds heard in a waveform, in order, each as a symbol of the alphabet, with a space between."""
 
@@ -337,9 +375,9 @@ class WriteDownKnowing:
 
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
-                            WriteDownKnowing, TakeLevel, WriteDownLevelled)))
-    return store.put(Composite("phonetics", "16", tuple(store.put(item) for item in items)))
+                            WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf)))
+    return store.put(Composite("phonetics", "17", tuple(store.put(item) for item in items)))
