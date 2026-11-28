@@ -118,24 +118,34 @@ pair first, a reasoned class before an unreasoned one), and left apart otherwise
 differ as the named ones do still speak against a rule they do not keep to: German `t` and `d` contrast, so `k` at
 the end of a word is not taken for a way of saying `ɡ`.
 
+Where no class of the two neighbours tells two named sounds apart, a wider rule is looked for: one that names the
+sound beyond a neighbour (`/a/ is [ʌ] where a voiceless sound follows the sound after`, `/i/ is [ɪ] before a
+consonant where the sound after ends the word`), or two places joined by "or" (`/s/ is [z] before a voiced
+consonant, or between a vowel and a vowel`). `Rule.holds(before, after, behind, beyond)` takes the sounds beyond the
+neighbours for such rules. A wider rule fits many an accident, so it alone is asked for evidence: the meetings of
+the two sounds must be such as could have been dealt out twenty ways. Of the wider rules found, the one in fewest
+words is taken. With no sound named the wider rules are not tried.
+
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
 rule and no other every time. The book's 47 problems are lists of 11 to 44 words. With the sounds named all 47 are
 solved, also when a problem's own key is held out of the lessons. With no sound named 40 are solved, 31 of them from
 the lessons of the other problems alone; the other nine each rest on a step that no other key shows (a vowel long
 before a voiced sound, a nasal made a plosive at the beginning of a word). The seven it does not solve join or
-leave apart a sound on too few words, and two of the book's first 49 problems are not in it at all because it
-cannot state them: Northern Italian `z` stands between vowels or before a voiced consonant, and it cannot say "or";
-in Canadian raising the first half of a diphthong follows from the consonant two sounds on, where it reads only the
-sound before and the sound after.
+leave apart a sound on too few words. Two problems are not in the book because no class of the neighbours states
+their rule (Northern Italian `z` between vowels or before a voiced consonant; Canadian raising, which follows from
+the consonant two sounds on): they are solved by a wider rule when their sounds are named, and not otherwise.
 
 The figures that count are those of a set while still unseen, each of twelve or thirteen problems written whole and
-run once: with no sound named 3, 7, 4 and 4 for the four sets that became the book, each run before the mending
-that followed it; then 8 of 12 and 5 of 12 on two later sets (the first of the two written by someone who knew what
-reasons the analysis held, the second not sifted for what it can do), and with the sounds named 45 of the first 49,
-then 12 of 12 and 11 of 12, the one miss a slip in the key. Until the sixth set the particular reasons were a table
-written by hand. Set beside it on the two later sets, the lessons of the book with the general rules solve 9 and 6
-where the table solved 10 and 6, so the table was taken out. What the book cannot give is a step no key in it
-shows: a consonant rounded before a rounded vowel, a vowel fronted after a palatal.
+run once. With no sound named: 3, 7, 4 and 4 for the four sets that became the book, each run before the mending
+that followed it; then 8, 5, 6, 6 and 8 of 12 on five later sets. With the sounds named: 45 of the first 49, then
+12, 11, 12, 11, 12 and 12 of 12; the two misses were a slip in a key and a rule over syllables, which a wider rule
+now states. Until the sixth set the particular reasons were a table written by hand. Set beside it on two unseen
+sets, the lessons of the book with the general rules solved 9 and 6 where the table solved 10 and 6, so the table
+was taken out. General rules added after a set's misses (the kin of vowels and consonants among them) solved eleven
+more of the problems already seen and changed no answer on the two sets written after them. The wider rules, added
+when three named problems were found that no class of the neighbours states, took the next set from 8 to 12. What
+is still missing with no sound named is a change whose reason no key shows and no general rule covers (`r` for `l`
+after coronals, a vowel creaky before a glottal stop), and any rule beyond the neighbours.
 
 ## Writing down
 

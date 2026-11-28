@@ -144,6 +144,36 @@ def test_two_sounds_are_not_each_the_reason_for_the_other() -> None:
     assert found in (vowels, consonants)
 
 
+WIDER = {
+    "/s/ is [z] before a voiced consonant, or between a vowel and a vowel": (
+        "kaza roza zbaʎo zdentato sano staŋko pasta zlitːa zɡarbo sera falso meze spada nazo sole skuza zmalto borsa", "sz"),
+    "/a/ is [ʌ] where a voiceless sound follows the sound after": (
+        "rʌɪt raɪd lʌɪf laɪv tʌɪp taɪm nʌɪs aɪz bʌɪk baɪ flaɪ rʌɪs raɪz wʌɪf waɪvz sʌɪt saɪd", "aʌ"),
+    "/i/ is [ɪ] before a consonant where the sound after ends the word": ("ti tika pilu mi tɪk pɪl mɪs kɪt li lima sɪp nɪl", "iɪ"),
+    "/a/ is [æ] where a front vowel follows the sound after": ("kæti mæni sæli tæbi næmi pæki kata mana salu tabo nama paku lak tam", "aæ"),
+}
+
+
+@pytest.mark.parametrize("stated", WIDER)
+def test_named_sounds_no_class_of_the_neighbours_tells_apart_get_a_wider_rule(stated: str) -> None:
+    words, named = WIDER[stated]
+    found = analysis.analysed(words.split(), asked=[tuple(named)])
+    assert groups(found) == {frozenset(named)} and [str(rule) for rule in found.rules] == [stated]
+    assert groups(analysis.analysed(words.split())) == set()  # with no sound named a wider rule is not tried
+
+
+def test_a_wider_rule_holds_by_the_sounds_beyond_the_neighbours_where_they_are_given() -> None:
+    (rule,) = analysis.analysed(WIDER["/a/ is [ʌ] where a voiceless sound follows the sound after"][0].split(), asked=[("a", "ʌ")]).rules
+    assert rule.holds("r", "ɪ", "#", "t") and not rule.holds("r", "ɪ", "#", "d") and rule.holds("r", "ɪ")
+    (rule,) = analysis.analysed(WIDER["/s/ is [z] before a voiced consonant, or between a vowel and a vowel"][0].split(), asked=[("s", "z")]).rules
+    assert rule.holds("#", "b") and rule.holds("a", "o") and not rule.holds("#", "a") and not rule.holds("a", "t") and rule.also is not None
+
+
+def test_a_wider_rule_is_not_made_of_a_few_meetings() -> None:
+    found = analysis.analysed("kala kana pala mala lani nani kapa kaka pua kua hale kale male".split(), asked=[("m", "n")])
+    assert found.rules == ()  # m twice and n four times: fifteen ways to deal them out, and a rule two sounds away would fit
+
+
 def test_sounds_that_contrast_are_never_joined() -> None:
     found = analysis.analysed("pata bata tapa taba pita bita".split())
     assert found.rules == () and frozenset({"p", "b"}) in found.contrasts

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nca-phonetics"
-version = "0.18.0"
+version = "0.19.0"
 requires-python = ">=3.11"
 dependencies = ["nca>=0.1.0", "numpy>=1.24"]
 description = "A listener for speech sounds that keeps a phone alike across speakers"

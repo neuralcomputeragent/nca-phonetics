@@ -19,39 +19,19 @@ package holds (``book``); ``taught`` reads the lessons off one key, and other le
 """
 from __future__ import annotations
 
-import json
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Iterator, Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from functools import lru_cache
-from importlib.resources import files
 from itertools import combinations, permutations
 from math import comb, prod
-from typing import NamedTuple
 
 from . import alphabet
+from .reasons import KIN, Lesson, Lessons, Solved, Step, _steps, book, lessons, natural, taught
+from .surroundings import EDGE, MOST, NEAR, Rule, Shape, Wide, _of, _rules, _wider, apart, heard
 
-EDGE = "#"
-NEAR = 1.5
-"""Two sounds may be one phoneme when they are at most this far apart: one for a different voicing, manner, place,
-or rounding (a half where the place is of the same part of the mouth, or one is a plosive and the other an affricate),
-a half for each step of the chart between
-two heights or two backnesses, and three quarters for each mark said of one and not of the other."""
-AT_END = frozenset({"voiceless", "no audible release", "glottalized", "velarized", "velarized or pharyngealized", "long"})
-AT_START = frozenset({"aspirated"})
-"""What a sound may gain for standing last or first in a word."""
-KIN = ((frozenset({"front", "near-front"}), frozenset({"palatal", "alveolo-palatal", "labial-palatal", "palatalized", "advanced"})),
-       (frozenset({"back", "near-back"}), frozenset({"velar", "labial-velar", "uvular", "pharyngeal", "velarized", "pharyngealized",
-                                                     "velarized or pharyngealized", "retracted"})),
-       (frozenset({"rounded"}), frozenset({"bilabial", "labiodental", "labial-velar", "labial-palatal", "labialized"})))
-"""A vowel's frontness, backness and rounding are the gestures of a consonant's palatal, velar and labial places:
-what is said of a neighbour in a vowel's words is a reason for what a sound gains in a consonant's, and the other way."""
-Step = tuple[frozenset[str], frozenset[str]]
-Lesson = tuple[Step, str, frozenset[str]]
-"""What one solved problem shows about a change: a step of it (what is lost and what gained on one scale of the chart,
-or a mark), the side (``before``, ``after``, ``beside``), and a class of the neighbours on that side where the
-changed sound stands."""
-Lessons = dict[tuple[Step, str], tuple[frozenset[str], ...]]
+__all__ = ["EDGE", "KIN", "LEAST", "LONGER", "MOST", "NEAR", "PLAIN", "REASONED", "SURE", "Analysis", "Lesson", "Lessons", "Rule", "Shape",
+           "Solved", "Step", "Wide", "analysed", "apart", "book", "heard", "lessons", "natural", "taught"]
+
 SURE = 20.0
 """Sounds are joined when the odds for one phoneme are at least this: the ways their meetings could have been dealt
 out, over the classes tried, and over ``PLAIN`` where the change has no reason."""
@@ -67,42 +47,6 @@ LEAST = 3
 """A pair is judged when the meetings could have been dealt out at least so many ways and its confined sound was met
 at least twice. A pair that is not is joined only once the judged ones have settled the rule, and only beside one of
 them that changes in exactly the same way (``ʃ`` to ``s`` beside ``ʒ`` to ``z``); it adds nothing to the odds."""
-MOST = 8
-"""So many classes on either side, and so many pairs of classes on both, are considered for one pair of sounds."""
-
-
-@dataclass(frozen=True)
-class Rule:
-    """One phoneme said two ways: ``there`` where the sound before, the sound after, or both are of the classes given
-    (the edge of a word is the class ``edge``), ``elsewhere`` in every other place. With ``either`` the two classes
-    are one and the same, and it is enough that the sound before or the sound after is of it."""
-
-    elsewhere: str
-    there: str
-    before: frozenset[str] | None
-    after: frozenset[str] | None
-    either: bool = False
-
-    def __str__(self) -> str:
-        def named(terms: frozenset[str]) -> str:
-            kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral"}) \
-                else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
-            return " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
-
-        if self.either:
-            place = f"next to a {named(self.after)}"
-        elif self.before is not None and self.after is not None:
-            place = f"between a {named(self.before)} and a {named(self.after)}"
-        elif self.after is not None:
-            place = "at the end of a word" if self.after == {"edge"} else f"before a {named(self.after)}"
-        else:
-            place = "at the beginning of a word" if self.before == {"edge"} else f"after a {named(self.before)}"
-        return f"/{self.elsewhere}/ is [{self.there}] {place}"
-
-    def holds(self, before: str, after: str) -> bool:
-        """Whether the phoneme is said the second way between these two neighbours."""
-        fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
-        return any(fits) if self.either else all(fits)
 
 
 @dataclass(frozen=True)
@@ -114,196 +58,6 @@ class Analysis:
     contrasts: dict[frozenset[str], tuple[str, str]]
     rules: tuple[Rule, ...]
     phonemes: tuple[tuple[str, ...], ...]
-
-
-@lru_cache(maxsize=None)
-def _of(sound: str) -> frozenset[str]:
-    """What is said of a neighbour, its broader classes among it. Height and backness are also said coarsely, a vowel
-    that is not nasalized is oral, and a consonant with no second place is plain. The
-    chart's open front unrounded vowel is the letter most languages use for their one open vowel, which is rarely
-    front, so it is counted as neither front nor back."""
-    if sound == EDGE:
-        return frozenset({"edge"})
-    terms = alphabet.described(sound)
-    coarse: set[str] = set()
-    if alphabet.is_vowel(terms):
-        if terms >= {"open", "front", "unrounded"}:
-            terms = terms - {"front"}
-        front, back = bool(terms & {"front", "near-front"}), bool(terms & {"back", "near-back"})
-        coarse = {"high" if terms & {"close", "near-close"} else "nonhigh", "low" if terms & {"open", "near-open"} else "nonlow",
-                  *(["front"] if front else ["nonfront"]), *(["back"] if back else ["nonback"])}
-        if "nasalized" not in terms:
-            coarse.add("oral")
-    elif not terms & {"palatalized", "velarized", "labialized", "pharyngealized", "velarized or pharyngealized"}:
-        coarse.add("plain")  # a consonant with no second place of its own
-    voiced = frozenset({"voiced"}) if "sonorant" in alphabet.broader(terms) else frozenset()
-    return terms | alphabet.broader(terms) | coarse | voiced
-
-
-_SCALED = (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS) | frozenset(alphabet.VOICINGS)
-           | frozenset(alphabet.MANNERS) | frozenset(alphabet.PLACES) | {"lateral"})
-_COARSE = frozenset({"high", "nonhigh", "low", "nonlow", "nonfront", "nonback", "oral", "plain"})
-
-
-def apart(first: str, second: str) -> float:
-    """How far apart two sounds are by what the alphabet says of them."""
-    a, b = alphabet.described(first), alphabet.described(second)
-    if alphabet.is_vowel(a) != alphabet.is_vowel(b):
-        return 9.0
-    total = 0.0
-    for scale in ((alphabet.HEIGHTS, alphabet.BACKNESSES) if alphabet.is_vowel(a) else ()):
-        mine, theirs = [k for k, term in enumerate(scale) if term in a], [k for k, term in enumerate(scale) if term in b]
-        if mine != theirs:
-            steps = abs(mine[0] - theirs[0]) if mine and theirs else 2
-            if scale is alphabet.BACKNESSES and any(terms >= {"open", "front", "unrounded"} for terms in (a, b)):
-                steps = min(steps, abs(2 - (theirs if a >= {"open", "front"} else mine)[0]))  # the letter for an open vowel that is rarely front
-            total += 0.5 * steps
-    for kinds in (alphabet.ROUNDINGS, alphabet.VOICINGS):  # a vowel of which no rounding is said differs from none by it
-        total += float(bool(a & frozenset(kinds)) and bool(b & frozenset(kinds)) and (a & frozenset(kinds)) != (b & frozenset(kinds)))
-    manners = frozenset({*alphabet.MANNERS, "lateral"})
-    if (a & manners) != (b & manners):  # an affricate is a plosive let go slowly
-        total += 0.5 if (a ^ b) & manners == {"plosive", "affricate"} else 1.0
-    places = frozenset(alphabet.PLACES)
-    if (a & places) != (b & places):
-        parts = frozenset({"labial", "coronal", "dorsal", "laryngeal"})
-        total += 0.5 if alphabet.broader(a) & parts == alphabet.broader(b) & parts else 1.0
-    return total + 0.75 * len((a ^ b) - _SCALED)
-
-
-@lru_cache(maxsize=None)
-def _akin(sound: str) -> frozenset[str]:
-    """What is said of a neighbour, and what its kin across vowels and consonants would be called."""
-    terms = _of(sound)
-    return terms.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if terms & mine))
-
-
-def _general(rule: Rule, mine: set[tuple[str, str]]) -> bool:
-    """A reason by the rules that hold whatever the change: every step of it is what is said of the neighbours
-    there or of their kin (a velar before a velar, a voiced sound after a voiced one, a palatal before a front
-    vowel), a stop or a trill is let through after sounds that let the air through, a sound gains what sounds gain
-    for standing first or last in a word, a sonorant is syllabic with no vowel beside it, and of two liquids, or two
-    sounds that differ by a mark, one is the way before a vowel."""
-    there, elsewhere = alphabet.described(rule.there), alphabet.described(rule.elsewhere)
-    gained = set(there - elsewhere)
-    if rule.either:
-        beside = [_akin(sound) for a, b in mine for sound in (a, b) if rule.after <= _of(sound)]
-        return bool(gained & frozenset.intersection(*beside)) if beside else False
-    if rule.before is None and rule.after == {"edge"}:
-        return bool(gained & AT_END)
-    if rule.after is None and rule.before == {"edge"}:
-        return bool(gained & AT_START)
-    if rule.before is None and rule.after == {"vowel"}:
-        liquids = all("liquid" in alphabet.broader(terms) for terms in (there, elsewhere))
-        if liquids or not (there ^ elsewhere) & _SCALED:
-            return True
-    if gained == {"syllabic"} and not any("vowel" in _of(sound) for place in mine for sound in place):
-        return True  # with no vowel beside it a sonorant is the peak of its own syllable
-    sides = [({a for a, _ in mine}, True)] * (rule.before is not None) + [({b for _, b in mine}, False)] * (rule.after is not None)
-    said = [(frozenset.intersection(*(_akin(sound) for sound in side)), before) for side, before in sides]
-    parts = frozenset({"labial", "coronal", "dorsal", "laryngeal"})
-    same_part = alphabet.broader(there) & parts == alphabet.broader(elsewhere) & parts
-    if "obstruent" in alphabet.broader(there):
-        # A nasal or a liquid takes its neighbour's place. An obstruent keeps its own: that it is made with another
-        # part of the mouth is for a solved problem to show.
-        if not same_part:
-            return False
-    # A stop or a trill is let through after sounds that let the air through; what follows it is no reason. A
-    # lateral is closed in the middle as a stop is, so it is not a stop let through.
-    let_through = bool(elsewhere & {"plosive", "affricate", "trill"} and there & {"fricative", "approximant", "tap"}) and "lateral" not in there
-    manners = frozenset({*alphabet.MANNERS, "lateral"})
-    steps = _steps(rule.there, rule.elsewhere)
-    for _, won in steps:
-        # Every step of the change wants its reason: a sound voiced after a vowel is not thereby made a lateral. A
-        # move to the next place in the same part of the mouth rides with another step (the fricative of ``d`` is
-        # dental, the affricate of ``t`` postalveolar).
-        if len(steps) > 1 and won & frozenset(alphabet.PLACES) and same_part:
-            continue
-        if not any(((won & gained) | ({"continuant"} if let_through and before and won & manners else set())) & terms for terms, before in said):
-            return False
-    return True
-
-
-def _met(rule: Rule, mine: set[tuple[str, str]], known: Lessons) -> bool:
-    """A reason by what solved problems have shown: every step of the change was met in a solved problem, in
-    surroundings of a class that these surroundings are of too."""
-    steps = _steps(rule.there, rule.elsewhere)
-    if rule.either:
-        return all(any(frozenset({term}) in known.get((step, "beside"), ()) for term in rule.after or ()) for step in steps)
-    common = {name: frozenset.intersection(*(_of(place[side]) for place in mine))
-              for side, name, wanted in ((0, "before", rule.before), (1, "after", rule.after)) if wanted is not None}
-    return all(any(terms <= has for name, has in common.items() for terms in known.get((step, name), ())) for step in steps)
-
-
-def natural(rule: Rule, mine: set[tuple[str, str]], known: Lessons | None = None) -> bool:
-    """Whether the confined sound has a reason to be as it is where it is: by the rules that hold whatever the change,
-    or by what solved problems have shown (those of the package's own book when none are given)."""
-    return _general(rule, mine) or _met(rule, mine, lessons() if known is None else known)
-
-
-def _steps(there: str, root: str) -> frozenset[Step]:
-    """A change as its steps: on each scale of the chart what is lost and what gained, and each mark gained or lost."""
-    a, b = alphabet.described(there), alphabet.described(root)
-    scales = [frozenset(scale) for scale in (alphabet.VOICINGS, alphabet.PLACES, (*alphabet.MANNERS, "lateral"), alphabet.HEIGHTS,
-                                             alphabet.BACKNESSES, alphabet.ROUNDINGS)]
-    out = {(b & scale - a, a & scale - b) for scale in scales if (b ^ a) & scale}
-    out |= {(frozenset(), frozenset({term})) for term in a - b - _SCALED} | {(frozenset({term}), frozenset()) for term in b - a - _SCALED}
-    return frozenset(out)
-
-
-def heard(word: str) -> tuple[str, ...]:
-    """A transcribed word as its sounds, each as the alphabet writes it; stress, tones and breaks are set aside."""
-    return tuple(alphabet.symbol(token.terms) for token in alphabet.parsed(word) if token.kind == "sound")
-
-
-def _rank(terms: frozenset[str]) -> tuple[int, list[str]]:
-    """Classes are stated by the plainest words that fit: vowel, consonant and the edge first, then the broader
-    classes, then the chart's own terms, and the coarse ones last."""
-    return (sum(0 if term in ("edge", "vowel", "consonant") else 1 if term in alphabet.CLASSES else 3 if term in _COARSE else 2
-                for term in terms), sorted(terms))
-
-
-def _classes(mine: set[str], others: set[str]) -> tuple[list[frozenset[str]], int]:
-    """Every class of the fewest terms said of each neighbour in ``mine`` and of no neighbour in ``others`` all at
-    once, the plainest first, and how many classes were tried on the way."""
-    common = frozenset.intersection(*(_of(sound) for sound in mine))
-    theirs = [_of(sound) for sound in others]
-    tried = 0
-    for size in (1, 2, 3):
-        each = [frozenset(terms) for terms in combinations(sorted(common), size)]
-        tried += len(each)
-        fitting = [terms for terms in each if not any(terms <= has for has in theirs)]
-        if fitting:
-            return sorted(fitting, key=_rank)[:MOST], tried
-    return [], tried
-
-
-Shape = tuple[frozenset[str] | None, frozenset[str] | None, bool]
-
-
-def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]]) -> Iterator[tuple[Shape, int]]:
-    """The ways one sound's surroundings can be told from another's: by what follows, by what goes before, by one
-    class on either side, or by a class on each; each with how many classes had been tried when it was found."""
-    after, tried = _classes({b for _, b in mine}, {b for _, b in other})
-    for terms in after:
-        yield (None, terms, False), tried
-    before, more = _classes({a for a, _ in mine}, {a for a, _ in other})
-    tried += more
-    for terms in before:
-        yield (terms, None, False), tried
-    if not after and not before:
-        beside = sorted(frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}, key=lambda term: _rank(frozenset({term})))
-        tried += len(beside)
-        for term in [term for term in beside if not any(term in _of(a) | _of(b) for a, b in other)][:MOST]:
-            yield (frozenset({term}), frozenset({term}), True), tried
-    left = sorted(frozenset.intersection(*(_of(a) for a, _ in mine)), key=lambda term: _rank(frozenset({term})))
-    right = sorted(frozenset.intersection(*(_of(b) for _, b in mine)), key=lambda term: _rank(frozenset({term})))
-    found = 0
-    for a_term in left:
-        for b_term in right:
-            tried += 1
-            if found < MOST and not any(a_term in _of(a) and b_term in _of(b) for a, b in other):
-                found += 1
-                yield (frozenset({a_term}), frozenset({b_term}), False), tried
 
 
 @dataclass(frozen=True)
@@ -342,73 +96,6 @@ class _Pair:
         the part of the mouth it is made with for a reason or not at all."""
         there, root = alphabet.described(self.there), alphabet.described(self.root)
         return apart(self.there, self.root) <= 0.75 or all("sonorant" in alphabet.broader(terms) for terms in (there, root))
-
-
-class Solved(NamedTuple):
-    """A problem with its key: a language's words, the phonemes said more than one way, surroundings (the sound
-    before, the sound after, ``#`` for the edge of a word) with the way the phoneme is said there, and the sounds
-    the problem names where they are not just those of its key."""
-
-    words: tuple[str, ...]
-    phonemes: tuple[tuple[str, ...], ...]
-    surroundings: tuple[tuple[str, str, str], ...]
-    named: tuple[tuple[str, ...], ...]
-
-
-@lru_cache
-def book() -> dict[str, Solved]:
-    """The solved problems the package learns its particular reasons from: short word lists of the kind a first
-    course in phonology sets, rebuilt from memory of the usual ones, each with its key."""
-    kept = json.loads(files(__package__).joinpath("problems.json").read_text(encoding="utf-8"))
-    return {name: Solved(tuple(entry["words"].split()), *(tuple(tuple(item) for item in entry[part]) for part in ("phonemes", "surroundings")),
-                         tuple(tuple(item) for item in entry.get("named", entry["phonemes"]))) for name, entry in kept.items()}
-
-
-def _around(words: Iterable[str]) -> dict[str, set[tuple[str, str]]]:
-    around: dict[str, set[tuple[str, str]]] = defaultdict(set)
-    for word in {heard(word) for word in words}:
-        padded = (EDGE, *word, EDGE)
-        for at, sound in enumerate(word):
-            around[sound].add((padded[at], padded[at + 2]))
-    return around
-
-
-def taught(words: Iterable[str], phonemes: Iterable[Collection[str]]) -> set[Lesson]:
-    """What a solved problem shows. For each sound its key joins to a phoneme: every step of its change from the way
-    met in the most surroundings (of two met in as many, the one the key names first), with each smallest class that tells its neighbours on one side from those of the
-    phoneme's other ways, each single term that does so on either side, or, where neither does, the two terms of a
-    class on each side."""
-    around = _around(words)
-    out: set[Lesson] = set()
-    for phoneme in phonemes:
-        sounds = [sound for sound in dict.fromkeys(heard(sound)[0] for sound in phoneme) if sound in around]
-        home = max(sounds, key=lambda sound: len(around[sound]), default="")
-        for there in sounds:
-            if there == home:
-                continue
-            mine, other = around[there], set().union(*(around[sound] for sound in sounds if sound != there))
-            told: set[tuple[str, frozenset[str]]] = set()
-            for side, name in ((0, "before"), (1, "after")):
-                told |= {(name, terms) for terms in _classes({place[side] for place in mine}, {place[side] for place in other})[0]}
-            beside = frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}
-            told |= {("beside", frozenset({term})) for term in beside if not any(term in _of(a) | _of(b) for a, b in other)}
-            if not told:
-                common = [frozenset.intersection(*(_of(place[side]) for place in mine)) for side in (0, 1)]
-                told = {pair for first in common[0] for second in common[1] if not any(first in _of(a) and second in _of(b) for a, b in other)
-                        for pair in (("before", frozenset({first})), ("after", frozenset({second})))}
-            out |= {(step, name, terms) for step in _steps(there, home) for name, terms in told}
-    return out
-
-
-@lru_cache
-def lessons(but: str | None = None) -> Lessons:
-    """The lessons of the package's book gathered for looking up, those of the problem named ``but`` left out."""
-    gathered: dict[tuple[Step, str], set[frozenset[str]]] = defaultdict(set)
-    for name, solved in book().items():
-        if name != but:
-            for step, side, terms in taught(solved.words, solved.phonemes):
-                gathered[(step, side)].add(terms)
-    return {key: tuple(sorted(classes, key=sorted)) for key, classes in gathered.items()}
 
 
 def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = None, known: Lessons | None = None) -> Analysis:
@@ -480,7 +167,40 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                     if choice is None or key > choice[0]:
                         choice = key, there, root, shape
         if choice is None:
-            break
+            # Nothing a class of the neighbours can tell: a rule that looks beyond them, or has an "or" in it. Such
+            # a rule can be found for many an accident, so it is asked what a plain one is not: that the meetings
+            # could have been dealt out ``SURE`` ways. Of the rules found the one in fewest words is taken, and of
+            # two as short the one for the way met in fewer places.
+            found: tuple[tuple[bool, int, int], str, str, Rule] | None = None
+            for group in asked:
+                named = sorted({heard(sound)[0] for sound in group} & set(sounds))
+                for there, other in permutations(named, 2):
+                    root = home[other]
+                    theirs = set().union(*(wide[sound] for sound in members[root]))
+                    if home[there] != there or len(members[there]) > 1 or root == there or wide[there] & theirs:
+                        continue
+                    if any(frozenset({there, sound}) in contrasts for sound in members[root]):
+                        continue
+                    if comb(met[there] + sum(met[sound] for sound in members[root]), met[there]) < SURE:
+                        continue
+                    rule = _wider(root, there, wide[there], theirs)
+                    step = alphabet.described(there) - alphabet.described(other), alphabet.described(other) - alphabet.described(there)
+                    if rule is not None and any(rule.holds(place[1], place[2], place[0], place[3]) != (sound == b)
+                                                for pair in contrasts for a, b in permutations(sorted(pair))
+                                                if (alphabet.described(b) - alphabet.described(a), alphabet.described(a) - alphabet.described(b)) == step
+                                                for sound in (a, b) for place in wide[sound]):
+                        continue  # two sounds that contrast differ in just this way, and do not keep to the rule
+                    if rule is not None:
+                        said = [terms for part in (rule, rule.also) if part is not None for terms in (part.before, part.after, part.behind, part.beyond) if terms]
+                        cost = (rule.also is not None, sum(map(len, said)), len(wide[there]))
+                        if found is None or cost < found[0]:
+                            found = cost, there, root, rule
+            if found is None:
+                break
+            _, there, root, stated[there] = found
+            home[there] = root
+            members[root] |= members.pop(there)
+            continue
         _, there, root, shape = choice
         stated[there] = Rule(root, there, *shape)
         home[there] = root
