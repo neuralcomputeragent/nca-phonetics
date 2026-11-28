@@ -10,6 +10,10 @@ belongs to each word as its sounds do.
 Syllables are cut by the words themselves: every vowel is one, and of the consonants between two vowels as many go
 with the second as some word of those given begins with, the rest closing the first. The statements are tried from
 the plainest, and the first that places the stress of every word given is the answer.
+
+Where some word is marked with a second stress as well, the statements tried first are of feet: every second
+syllable counted from one edge of the word, beginning with the first or the second from it, a syllable left alone at
+the far edge stressed or not, and the main stress the first or the last of them.
 """
 from __future__ import annotations
 
@@ -20,20 +24,22 @@ from . import alphabet
 
 Syllable = tuple[tuple[str, ...], str, tuple[str, ...]]
 """The consonants a syllable begins with, its vowel, and the consonants that close it."""
-PRIMARY = "ˈ"
-COUNTED = ("first", "second", "third")
+PRIMARY, SECOND = "ˈ", "ˌ"
 HEAVY = ("with a long vowel", "with a long vowel or closed by a consonant", "closed by a consonant")
 
 
-def _sounds(word: str) -> tuple[list[str], int | None]:
-    """A word as its sounds, and the number of the sound its stress mark stands before (none where it has no mark)."""
-    sounds, mark = [], None
+def _sounds(word: str) -> tuple[list[str], int | None, tuple[int, ...]]:
+    """A word as its sounds, the number of the sound its stress mark stands before (none where it has no mark), and
+    the numbers of the sounds its marks of second stress stand before."""
+    sounds, mark, seconds = [], None, []
     for token in alphabet.parsed(word):
         if token.kind == "sound":
             sounds.append(alphabet.symbol(token.terms))
         elif "primary stress" in token.terms:
             mark = len(sounds)
-    return sounds, mark
+        elif "secondary stress" in token.terms:
+            seconds.append(len(sounds))
+    return sounds, mark, tuple(seconds)
 
 
 def _peak(sound: str) -> bool:
@@ -106,43 +112,74 @@ def _statements(kinds: Sequence[str]) -> Iterator[tuple[str, Callable[[list[Syll
                     yield f"on the {edge} syllable that is {said}, and on {name} where none is", weighed(everywhere, back, counted(number, behind))
 
 
+def _feet() -> Iterator[tuple[str, Callable[[list[Syllable]], int], Callable[[list[Syllable]], set[int]]]]:
+    """The statements of stress on every second syllable: each in words, the syllable of the main stress, and the
+    syllables of the second stresses."""
+    for back in (False, True):
+        for skip in (0, 1):
+            for alone in (False, True):
+                def all_of(word: list[Syllable], back: bool = back, skip: int = skip, alone: bool = alone) -> list[int]:
+                    """The stressed syllables, in order: every second one counted from the edge, the syllable at the far
+                    edge only if another follows it in the count or one left alone is stressed."""
+                    count = len(word)
+                    numbers = [number for number in range(skip, count, 2) if alone or count == 1 or number + 1 < count or skip == 1]
+                    numbers = numbers or [min(skip, count - 1)]
+                    return sorted(count - 1 - number if back else number for number in numbers)
+
+                for last in (False, True):
+                    def main(word: list[Syllable], last: bool = last, all_of: Callable[[list[Syllable]], list[int]] = all_of) -> int:
+                        return all_of(word)[-1 if last else 0]
+
+                    def seconds(word: list[Syllable], main: Callable[[list[Syllable]], int] = main,
+                                all_of: Callable[[list[Syllable]], list[int]] = all_of) -> set[int]:
+                        return set(all_of(word)) - {main(word)}
+
+                    yield (f"on every second syllable counted from the {'end' if back else 'beginning'} of the word, beginning with the "
+                           f"{'second' if skip else 'first'} from it{'' if skip else ', a syllable left alone at the far edge ' + ('stressed too' if alone else 'not stressed')}"
+                           f"; the main stress is the {'last' if last else 'first'} of them", main, seconds)
+
+
 @dataclass(frozen=True)
 class Placement:
-    """Where stress falls in the words of a language: the statement in words, and the syllable it picks. ``rule`` is
-    empty where no statement places the stress of every word given: stress then belongs to each word."""
+    """Where stress falls in the words of a language: the statement in words, the syllable it picks, and the
+    syllables of second stress where the statement is of those too. ``rule`` is empty where no statement places the
+    stress of every word given: stress then belongs to each word."""
 
     rule: str
     begun: frozenset[tuple[str, ...]]
     pick: Callable[[list[Syllable]], int] | None = None
+    seconds: Callable[[list[Syllable]], set[int]] | None = None
 
     def marked(self, word: str) -> str:
         """A word with its stress marked where the statement puts it; as it was given where there is no statement."""
-        sounds, _ = _sounds(word)
+        sounds, *_ = _sounds(word)
         if self.pick is None or not any(map(_peak, sounds)):
             return word
         cut = syllables(sounds, set(self.begun))
-        at = self.pick(cut)
-        before = sum(len(onset) + 1 + len(coda) for onset, _, coda in cut[:at])
-        return "".join([*sounds[:before], PRIMARY, *sounds[before:]])
+        marks = {at: SECOND for at in (self.seconds(cut) if self.seconds is not None else ())} | {self.pick(cut): PRIMARY}
+        return "".join(marks.get(at, "") + "".join((*onset, vowel, *coda)) for at, (onset, vowel, coda) in enumerate(cut))
 
 
 def placed(words: Sequence[str]) -> Placement:
     """The plainest statement that puts the stress of every word where it is marked. Words with no mark, and words
     of one syllable, say what may begin a syllable and nothing more."""
     given = [_sounds(word) for word in words]
-    begun = _begun([sounds for sounds, _ in given])
-    asked: list[tuple[list[Syllable], int]] = []
-    for sounds, mark in given:
+    begun = _begun([sounds for sounds, *_ in given])
+    asked: list[tuple[list[Syllable], int, set[int]]] = []
+    for sounds, mark, others in given:
         cut = syllables(sounds, begun)
         if mark is None or len(cut) < 2:
             continue
         starts = [sum(len(onset) + 1 + len(coda) for onset, _, coda in cut[:at]) for at in range(len(cut))]
-        stressed = max((at for at, start in enumerate(starts) if start <= mark), default=0)
-        asked.append((cut, stressed))
-    long = any("long" in alphabet.described(vowel) for cut, _ in asked for _, vowel, _ in cut)
-    closed = any(coda for cut, _ in asked for *_, coda in cut)
+        stressed, *second = (max((at for at, start in enumerate(starts) if start <= one), default=0) for one in (mark, *others))
+        asked.append((cut, stressed, set(second)))
+    for rule, pick, seconds in _feet() if any(second for *_, second in asked) else ():  # some word has a second stress: by feet
+        if all(pick(cut) == stressed and seconds(cut) == second for cut, stressed, second in asked):
+            return Placement(rule, frozenset(begun), pick, seconds)
+    long = any("long" in alphabet.described(vowel) for cut, *_ in asked for _, vowel, _ in cut)
+    closed = any(coda for cut, *_ in asked for *_, coda in cut)
     kinds = HEAVY[:2] if long and closed else HEAVY[:1] if long else HEAVY[2:] if closed else ()  # weight only as the words show it
     for rule, pick in _statements(kinds) if asked else ():
-        if all(pick(cut) == stressed for cut, stressed in asked):
+        if all(pick(cut) == stressed for cut, stressed, _ in asked):
             return Placement(rule, frozenset(begun), pick)
     return Placement("", frozenset(begun))

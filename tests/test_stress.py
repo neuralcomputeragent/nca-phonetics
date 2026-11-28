@@ -49,3 +49,17 @@ def test_the_kernel_places_stress() -> None:
     assert found.rule == "on the last syllable"
     asked = Request(IPA.type(), ((STRESS.type(), found), (IPA.type(), "dolupa")), required=frozenset({0, 1}))
     assert through(kernel, Workspace(), budget=4)(asked).value == "doluˈpa"
+
+
+def test_second_stresses_fall_on_every_second_syllable() -> None:
+    found = stress.placed("ˈmira ˈmirako ˈmiraˌkotu ˈmiraˌkotune".split())
+    assert found.rule.startswith("on every second syllable counted from the beginning of the word, beginning with the first from it")
+    assert "not stressed" in found.rule and found.rule.endswith("the main stress is the first of them")
+    assert found.marked("dolupasekimo") == "ˈdoluˌpaseˌkimo" and found.marked("dolupasekimota") == "ˈdoluˌpaseˌkimota"
+
+
+def test_feet_counted_from_the_end_with_the_main_stress_last() -> None:
+    found = stress.placed("ˈmira miˈrako ˌmiraˈkotu miˌrakoˈtune".split())
+    assert found.marked("dolupasekimo") == "ˌdoluˌpaseˈkimo" and found.marked("dolupasekimota") == "doˌlupaˌsekiˈmota"
+    found = stress.placed("miˈra ˌmiraˈko miˌrakoˈtu".split())  # a syllable left alone at the beginning is stressed too
+    assert found.marked("dolupasekim") == "ˌdoluˌpaseˈkim"

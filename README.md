@@ -351,8 +351,14 @@ vowel or a closing consonant, or (where the words have no long vowel) by a closi
 consonant may be left uncounted. Syllables are cut by the words: of the consonants between two vowels the second
 vowel takes the longest run some word begins with. The first statement that places every marked word is given;
 where none does, stress belongs to each word. A first set of twelve such problems, written by the hand that wrote
-the list and so a check of the code more than a measure: 12 of 12. Not stated: second stresses, feet counted in
-twos, stress by the part of a word, and vowels that change with stress.
+the list and so a check of the code more than a measure: 12 of 12.
+
+Where words are marked with second stresses too (since 0.38.0), the statements tried first are of feet: every
+second syllable counted from the beginning or the end of the word, beginning with the first or the second from it,
+a syllable left alone at the far edge stressed or not, and the main stress the first or the last of them. A second
+set of twelve: eight such patterns in made-up words, and Pintupi, Maranungku, Weri and Warao as the handbooks on
+stress give them, a word of each kept back: 12 of 12, where 11 was said. Not stated: feet that go by weight, a main
+stress placed apart from the feet, stress by the part of a word, and vowels that change with stress.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most
