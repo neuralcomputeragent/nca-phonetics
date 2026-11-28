@@ -13,6 +13,9 @@ mended account is kept if every word comes back from it and it has fewer rules.
 ``inside`` builds the like account where no two rules undo each other but the account has taken a part as it is said
 alone: the part as it is before another part, a rule of the sounds underneath for each change, and those rules stated
 also of the other sounds of their kind where they are alike. It is kept where every word comes back.
+
+``listed`` states again a rule that needed an "or": by the sounds on one side of the changed sound, where those are
+three or more and none of them stands on that side of the sound unchanged.
 """
 from __future__ import annotations
 
@@ -184,3 +187,36 @@ def inside(found: Any, given: Given, beside: Callable[..., Place]) -> Any:
     tried = replace(found, parts=parts, rules=(*rules, *further, *rest))
     back = all(tried.said(names).split() == [sound for part in word for sound in part] for word, names in given)
     return tried if back else found
+
+
+def listed(found: Any, given: Given, beside: Callable[..., Place]) -> Any:
+    """The account with a rule that says "or" stated again by the sounds on one side, where the changed places
+    have three or more different sounds there and none of them stands there in an unchanged place: after (or
+    before) any of these, each named by the plainest class that holds it and no neighbour of the unchanged."""
+    for rule in found.rules:
+        if rule.also is None or rule.under or rule.elsewhere in (ZERO,) or rule.there in (ZERO, NEXT, AGAIN):
+            continue
+        mine, other = set(), set()
+        for under, said, owner in _lines(found.parts, given):
+            for at, (low, high) in enumerate(zip(under, said)):
+                if low == rule.elsewhere:
+                    (mine if high == rule.there else other).add(beside(said, at, owner))
+        for side in (1, 2):
+            here, there = {place[side] for place in mine}, {place[side] for place in other}
+            if len(here) < 3 or here & there or EDGE in here:
+                continue
+            stated, left = None, set(here)
+            while left:  # the class that holds most of the sounds still unnamed, and no neighbour of the unchanged
+                could = {terms for sound in left for terms in _classes({sound}, there | {EDGE})[0]}
+                if not could:
+                    break
+                terms = max(sorted(could, key=sorted), key=lambda some: sum(some <= _of(sound) for sound in left))
+                left -= {sound for sound in left if terms <= _of(sound)}
+                stated = Rule(rule.elsewhere, rule.there, *((terms, None) if side == 1 else (None, terms)), also=stated)
+            if left:
+                continue
+            if stated is not None:
+                tried = replace(found, rules=tuple(stated if one is rule else one for one in found.rules))
+                if all(tried.said(names).split() == [sound for part in word for sound in part] for word, names in given):
+                    return tried  # one rule so stated; a rule made here says "or" by its making and is not stated again
+    return found

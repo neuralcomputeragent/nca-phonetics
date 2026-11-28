@@ -433,6 +433,15 @@ is weakened comes out as two rules read underneath. Said beforehand for those tw
 sets unchanged: sets nine and eleven stand at 12 of 12 and 6 of 8. The first writing, without the two conditions,
 lost a problem in each of two other sets.
 
+`hidden.listed` restates a rule whose place the search wrote as a list of single sounds. Where the changed sound
+stands beside three or more sounds and the unchanged beside none of them, the place is named by classes instead:
+at each step the class that covers most of the sounds still unnamed and holds no neighbour of the unchanged, until
+all are covered, and the account is kept only if every word comes back. So `s` said `ʃ` after `i`, `u`, `r` and `k`
+but not after `a`, `e`, `n` or `l` is stated "after a rhotic sound, or after a dorsal sound, or after a close
+vowel", and stays `s` after an `o` it was never shown. Naming each sound by its own narrowest class instead took
+`u` as a back vowel and changed the `s` after `o`; that writing was withdrawn. Said beforehand for this problem:
+set eleven stands at 7 of 8, the other eleven sets unchanged under two hash seeds.
+
 ## Writing down
 
 `writing.written(waveform)` gives the sounds heard in a stretch of speech, in order, each as a symbol of the alphabet.

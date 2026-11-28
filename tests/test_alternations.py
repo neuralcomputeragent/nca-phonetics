@@ -397,3 +397,11 @@ def test_a_part_is_underneath_as_it_is_before_another_part_where_one_rule_of_the
                                           "leka-ni=tree-my ronaː-ni=ship-my"))
     assert chain is not None and parts(chain, "bird", "sea") == ["kira", "somaː"]
     assert [chain.said([stem]).replace(" ", "") for stem in ("tree", "ship")] == ["lekə", "rona"]
+
+
+def test_a_change_beside_unlike_sounds_is_stated_by_the_classes_that_cover_them() -> None:
+    found = alternations.underlying(words(
+        "ti-ʃa=tree-at ku-ʃa=hill-at mar-ʃa=sea-at lak-ʃa=rock-at na-sa=moon-at ton-sa=sun-at pel-sa=ice-at de-sa=wind-at ti=tree ku=hill "
+        "mar=sea lak=rock na=moon ton=sun pel=ice de=wind ri=mud sok=ash lo=fog"))
+    assert found is not None and parts(found, "at") == ["sa"]
+    assert [found.said([stem, "at"]).replace(" ", "") for stem in ("mud", "ash", "fog")] == ["riʃa", "sokʃa", "losa"]
