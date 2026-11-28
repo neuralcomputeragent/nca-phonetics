@@ -292,10 +292,12 @@ after it: of two accounts otherwise alike, a consonant is underneath as it is sa
 at its neighbour's place has its reason; and a change found in several sounds is carried to a sound of the
 plainest class none of which stands there unchanged, where what it would gain is borne by a sound of its manner
 that the words hold (`e` long where `a`, `o` and `u` are, long vowels being met; no voiceless nasals where stops
-are voiceless). The seven sets then give 12, 12, 11, 11, 12, 8 and 7. Not reached in the seventh: a part said
-twice, a stop put in between a nasal and a liquid (right by its tests, with a stop underneath that is dropped), a vowel put in that copies the vowel before, a stop dropped between two consonants where the sounds that
-alternate show only "before a consonant", and a nasal before voiced stops at the beginning of a word, which the
-words given also allow to be a nasal dropped after a prefix. Stress is not tried.
+are voiceless). Changes alike in several sounds, stated of one place where another sound of their class stands
+unchanged, are stated of the narrower place that sound is not in (`p` and `k` dropped between two consonants, not
+"before a consonant", since `t` stands before a consonant after a vowel), and so reach that sound too. The seven
+sets then give 12, 12, 11, 11, 12, 8 and 9. Not reached in the seventh: a part said twice, a vowel put in that
+copies the vowel before, and a nasal before voiced stops at the beginning of a word, which the words given also
+allow to be a nasal dropped after a prefix. Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most

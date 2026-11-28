@@ -313,3 +313,10 @@ def test_a_consonant_is_underneath_as_it_is_said_before_a_vowel() -> None:
                                           "tom-ka=book-to nata=cream nata-ka=cream-to sun-e=sound-s"))
     assert found is not None and parts(found, "bread", "flax") == ["pan", "lin"]
     assert found.said(["sound"]) == "s u ŋ"
+
+
+def test_changes_alike_are_stated_of_the_place_true_of_their_class() -> None:
+    found = alternations.underlying(words("tamp=drum tamp-a=drum-of tam-la=drum-at lisk=shell lisk-a=shell-of lis-la=shell-at kun=dog kun-a=dog-of "
+                                          "kun-la=dog-at mat=bed mat-a=bed-of mat-la=bed-at port-a=gate-of rent=hook"))
+    assert found is not None and "/p/ is dropped between a consonant and a consonant" in [alternations.worded(rule) for rule in found.rules]
+    assert found.said(["gate", "at"]) == "p o r l a" and found.said(["bed", "at"]) == "m a t l a"  # t stands before a consonant after a vowel

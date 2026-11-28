@@ -49,7 +49,7 @@ from itertools import islice, permutations, product
 from . import parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
-from .weighing import NEXT, ZERO, Place, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
+from .weighing import NEXT, ZERO, Place, _changed, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
 
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
@@ -414,6 +414,22 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             alike[changed(item, Rule(item[1], item[2], None, None))].append(item)
         together: dict[Item, list[Rule]] = {}
         for group in alike.values():
+            # Changes alike stated of one place where another sound of their class stands unchanged: the place true of the
+            # class is the narrower one that sound is not in, and it is stated in the other's stead.
+            if len(group) > 1 and all(item[1] for item in group) and not any(rule.under for item in group for rule in wanted[item]):
+                first, second = group[0][1:]
+                firsts = {item[1] for item in group}
+                common = frozenset.intersection(*(_of(sound) for sound in firsts))
+                beside = set().union(*(around[sound] for sound in list(around) if sound and sound not in firsts and common <= _of(sound)
+                                       and (not second or _changed(sound, _steps(second, first)) not in (None, sound))))
+                held = {rule.place() for item in group for rule in wanted[item] if any(_holds(rule, place) for place in beside)}
+                if held and set.intersection(*({rule.place() for rule in wanted[item]} for item in group)):  # stated of one place till now
+                    said_so = [set().union(*(given_of[item][at] for item in group)) for at in (2, 3)]
+                    narrower = plain(first, second, said_so[0], said_so[1] | beside)
+                    left = {item: [*(replace(rule, elsewhere=item[1], there=item[2]) for rule in narrower),
+                                   *(rule for rule in wanted[item] if rule.place() not in held)] for item in group}
+                    if all(left.values()):
+                        wanted |= left
             # Changes alike that no one place among these states: one statement true of them all together, of what is said and
             # of what is underneath, is offered to each.
             if len(group) > 1 and not set.intersection(*({rule.place() for rule in wanted[item]} for item in group)):
