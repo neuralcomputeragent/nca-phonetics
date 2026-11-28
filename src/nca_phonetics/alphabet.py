@@ -85,6 +85,7 @@ MARKS: dict[str, tuple[str, tuple[str, ...]]] = {
     "ʼ": ("ejective", ()), "ː": ("long", ()), "ˑ": ("half-long", ()),
     # Signs phoneticians use beside the chart: the Association's extensions and two older alternatives.
     "ˀ": ("glottalized", ()), "˭": ("unaspirated", ()), "\u0331": ("retracted", ()), "ˁ": ("pharyngealized", ()),
+    "\u0348": ("strong", ()), "\u0349": ("weak", ()), "ᶣ": ("labial-palatalized", ()),
 }
 PRENASAL = {"ᵐ": "prenasalized", "ⁿ": "prenasalized", "ᵑ": "prenasalized"}
 TIES = ("\u0361", "\u035c")
@@ -94,11 +95,12 @@ TONE_LETTERS = {"˥": 5, "˦": 4, "˧": 3, "˨": 2, "˩": 1}
 # Other ways the same sounds are written: letters outside the chart that corpora use, and the old ligatures.
 SAME = {"g": "ɡ", "ɚ": "ə˞", "ɝ": "ɜ˞", "ɫ": "l\u0334", "ʦ": "t\u0361s", "ʣ": "d\u0361z", "ʧ": "t\u0361ʃ", "ʤ": "d\u0361ʒ",
         "ʨ": "t\u0361ɕ", "ʥ": "d\u0361ʑ", "ǝ": "ə", "ε": "ɛ", "ɩ": "ɪ", "ɷ": "ʊ", "ʻ": "ʼ", "’": "ʼ", "'": "ʼ", ":": "ː", "!": "ǃ",
-        "ɼ": "r\u031d", "ƫ": "tʲ", "ӕ": "æ"}
+        "ɼ": "r\u031d", "ƫ": "tʲ", "ӕ": "æ",
+        "ȶ": "t\u0320ʲ", "ȡ": "d\u0320ʲ", "ȵ": "n\u0320ʲ", "ȴ": "l\u0320ʲ", "ʆ": "ʃʲ", "ʓ": "ʒʲ"}
 _DESCENDERS = frozenset("ɡŋɲɳjɣʒypqɟʝɻɰɥçʐʂɖɭɽʈɠʄ")
 _ABOVE = {_RING: _RING_ABOVE, "\u0329": "\u030d", "\u032f": "\u0311"}
 _OTHER = frozenset({"\u0331", "ˁ"})  # read, and written by the chart's own mark for the same thing
-_LATE = frozenset("˞ʷʲˠˤʰʱⁿˡʼːˑˀ˭") | {"\u031a"}
+_LATE = frozenset("˞ʷʲᶣˠˤʰʱⁿˡʼːˑˀ˭") | {"\u031a"}
 _PLOSIVE_FOR = {"bilabial": "bilabial", "labiodental": "bilabial", "dental": "alveolar", "alveolar": "alveolar",
                 "postalveolar": "alveolar", "alveolo-palatal": "alveolar", "retroflex": "retroflex", "palatal": "palatal",
                 "velar": "velar", "uvular": "uvular", "pharyngeal": "epiglottal", "epiglottal": "epiglottal", "glottal": "glottal"}
@@ -106,7 +108,8 @@ _JOINED = {("bilabial", "velar"): "labial-velar", ("bilabial", "palatal"): "labi
            ("bilabial", "uvular"): "labial-uvular", ("alveolar", "velar"): "alveolar-velar", ("postalveolar", "velar"): "postalveolar-velar"}
 ORDER = tuple(dict.fromkeys((
     "long", "half-long", "extra-short", "syllabic", "non-syllabic", "prenasalized", "nasalized", "rhotic", "breathy", "creaky",
-    *VOICINGS, "aspirated", "unaspirated", "breathy aspirated", "glottalized", "labialized", "palatalized", "velarized", "pharyngealized",
+    "strong", "weak", *VOICINGS, "preaspirated", "aspirated", "unaspirated", "breathy aspirated", "glottalized", "labialized", "palatalized",
+    "labial-palatalized", "velarized", "pharyngealized",
     "velarized or pharyngealized", "apical", "laminal", "advanced", "retracted", "centralized", "mid-centralized", "raised",
     "lowered", "more rounded", "less rounded", "advanced tongue root", "retracted tongue root", *HEIGHTS, *BACKNESSES,
     *ROUNDINGS, *PLACES, *_JOINED.values(), "ejective", "lateral", *MANNERS)))

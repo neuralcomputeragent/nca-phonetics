@@ -89,6 +89,20 @@ writing of the chart, every letter by its code point with a phonetician's wordin
 marked in words of 95 languages (571 different symbols), 99.5% are read as one sound, 0.35% as a run of two (glides
 written as one unit), and 0.11% use signs outside the alphabet (a dot below, a raised s).
 
+`segments` reads a segment as a description of a language lists it. An inventory writes many of its sounds as several
+letters with no tie bar, and listed as one segment they are one sound, of a kind that follows from the letters:
+`mb` a prenasalized plosive, `ts` an affricate, `kp` one plosive at two places, `kɦ` a plosive let go with breathy
+voice, `ŋǀ` a click with air through the nose, `ʰk` and `ˀm` sounds that begin with breath or a closed glottis,
+`ai` a glide between two qualities. Of two readings a description does not tell apart (`n̪|n`) it keeps what both
+say. `read` gives the terms and `said` the wording. Held against the 3,123 segments of PHOIBLE 2.0.1 (Moran and
+McCloy 2019; 3,020 inventories), the alphabet alone read 47.9% of the distinct segments and 86.5% of the entries, where
+85 and 97 had been said beforehand; with this module it read 87.6% and 99.3% on its first run and reads 90.0% and
+99.5% now, and what it says agrees with PHOIBLE's
+own features in 99.0% of 12,520 answers to seven questions (vowel or consonant, air through the nose, affricate,
+lateral, long, voiced, lips). Not read: capitals for a sound left partly untold, two signs whose use there is not the
+Association's, a plosive before a trill, and clicks let go as fricatives. An affricate whose two letters are made at
+different places (`pʃ`) is read at the fricative's place, which loses the lips.
+
 ## Analysis
 
 `analysis.analysed` takes a language's words in transcription. Two sounds contrast where two words differ in them
