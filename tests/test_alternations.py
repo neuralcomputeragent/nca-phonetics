@@ -355,3 +355,10 @@ def test_a_vowel_is_put_in_where_two_consonants_would_begin_a_word() -> None:
                                           "su-ima=their-aunt su-pli=their-nut su-tal=their-rod"))
     assert found is not None and parts(found, "leaf", "aunt") == ["tra", "ima"]  # by the two consonants, not by the kind of the first
     assert found.said(["nut"]) == "i p l i" and found.said(["rod"]) == "t a l"
+
+
+def test_a_vowel_put_in_is_the_vowel_before_said_again() -> None:
+    found = alternations.underlying(words("pusun=cloud pusn-i=cloud-y takal=stone takl-i=stone-y nirim=salt nirm-i=salt-y dasan=wood "
+                                          "dasan-i=wood-y kebr-i=iron-y lomt-i=dust-y"))
+    assert found is not None and parts(found, "cloud", "wood") == ["pusn", "dasan"]
+    assert found.said(["iron"]) == "k e b e r" and found.said(["dust"]) == "l o m o t"  # vowels no word showed put in

@@ -49,7 +49,7 @@ from itertools import islice, permutations, product
 from . import parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
-from .weighing import CLUSTERS, NEXT, ZERO, Place, _changed, _cluster, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
+from .weighing import AGAIN, CLUSTERS, NEXT, ZERO, Place, _changed, _cluster, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
 
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
@@ -99,6 +99,8 @@ def worded(rule: Rule) -> str:
         return f"/{rule.elsewhere}/ is dropped {rule.place()}"
     if rule.there == NEXT:
         return f"/{rule.elsewhere}/ is said as the next sound {rule.place()}"
+    if rule.there == AGAIN:
+        return f"the vowel before is said again {rule.place()}"
     return f"[{rule.there}] is put in {rule.place()}" if rule.elsewhere == ZERO else str(rule)
 
 
@@ -143,8 +145,8 @@ class Underlying:
             for at in range(len(under) + 1):
                 if at == len(under) or again[at]:  # a place between two sounds that are said, or at an edge
                     rule = _followed(self.rules, ZERO, _between(again, at, part), _between(under, at, part))
-                    if rule is not None:
-                        added[at] = rule.there
+                    if rule is not None:  # the sound the rule names, or the last vowel said before the place
+                        added[at] = rule.there if rule.there != AGAIN else next((sound for sound in reversed(again[:at]) if sound and "vowel" in _of(sound)), ZERO)
             if again == now and added == put:
                 break
             now, put = again, added
@@ -263,6 +265,8 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                             **{slot: frozenset({term}) for slot, term in (("behind", shape[0]), ("beyond", shape[3])) if term is not None})
                 if _cluster(rule) and all(_holds(rule, place) for place in mine) and not any(_holds(rule, place) for place in other):
                     out.insert(0, rule)
+            if out and not first and second and all(next((sound for sound in place[4] if "vowel" in _of(sound)), EDGE) == second for place in mine):
+                out.insert(0, replace(out[0], there=AGAIN))  # a vowel put in only after the same vowel: the vowel before, said again
             both = (_of(second) | _of(first)) - (_of(second) & _of(first)) - set(TIERS) if first and second else set()
             gained = sorted(both, key=lambda term: (term not in _of(second), _rank(frozenset({term})), term))  # what the sound gains, then what it loses
             for tier, onward in product((*TIERS, *gained), (False, True)) if mine and not out and first and second else ():
@@ -383,8 +387,8 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
     def changed(item: Item, rule: Rule) -> object:
         """What a rule changes in an alternation: a rule is this in a place."""
         _, first, second = item
-        if rule.there == NEXT:
-            return "next"
+        if rule.there in (NEXT, AGAIN):
+            return "next" if rule.there == NEXT else "again"
         if (first, second) not in change_of:
             change_of[(first, second)] = "dropped" if not second else ("put in", second) if not first else _steps(second, first)
         return change_of[(first, second)]
@@ -524,7 +528,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                         if under[name][within] == rule.there and len(mine) == 1 and all(_holds(rule, place) for place in mine[rule.there]):
                             under[name][within] = rule.elsewhere
         for rule in taken:  # a sound that stands only where a rule puts it in is not underneath at the edge of a part
-            if not rule.elsewhere and rule.there and not rule.under and rule.also is None and all(_holds(rule, place) for place in around[rule.there]):
+            if not rule.elsewhere and rule.there and rule.there != AGAIN and not rule.under and rule.also is None and all(_holds(rule, place) for place in around[rule.there]):
                 for name in frames:
                     for edge in {0, len(under[name]) - 1} if len(under[name]) > 1 else ():
                         if under[name][edge] == rule.there and len(places[(name, edge)]) == 1:

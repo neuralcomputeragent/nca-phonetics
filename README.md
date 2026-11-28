@@ -325,6 +325,11 @@ put in after a nasal is stated by the nasal's place and not as one stop said thr
 two consonants would else stand together at the edge of a word (before the two at its beginning, between or after
 them at its end) is one place and has a reason, so it is stated by the two consonants and not by the kind of the
 first. Second runs of the nine sets are then 12, 12, 11, 11, 12, 9, 9, 9, 11, the same under any seed.
+
+A tenth set, of plain kinds not met before (one change in one place each), run once on 0.35.0: 12 of 12, where 7
+was said; first runs over ten sets are 70 of 120. After it, on 0.36.0, a vowel put in only after the same vowel is
+stated as the vowel before said again, which gives the vowel for stems whose vowel no word showed put in; the
+seventh set then gives 10.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and

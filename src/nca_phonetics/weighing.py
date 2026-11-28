@@ -24,6 +24,8 @@ ZERO = ""
 """Nothing, where a part said one way has a sound and said another way has none."""
 NEXT = "\u2192"
 """In place of the sound a rule gives: the same as the sound after."""
+AGAIN = "\u2190"
+"""In place of the sound a rule puts in: the vowel before, said again."""
 
 
 def _holds(rule: Rule, place: Place) -> bool:
@@ -52,7 +54,7 @@ def _wordiness(rule: Rule) -> int:
 def _told(rule: Rule) -> tuple[int, int]:
     """How many terms of a rule's classes name its reason: what the sound gains there, and what it loses there (a
     sound made unlike its neighbour loses what the neighbour has)."""
-    if ZERO in (rule.elsewhere, rule.there) or rule.there == NEXT:
+    if ZERO in (rule.elsewhere, rule.there) or rule.there in (NEXT, AGAIN):
         return 0, 0
     lost = alphabet.described(rule.elsewhere) - alphabet.described(rule.there)
     return stated_by_reason(rule), sum(len(wanted & lost) for part in (rule, rule.also) if part is not None
@@ -86,7 +88,7 @@ them at its end, and after them there."""
 def _cluster(rule: Rule) -> bool:
     """Whether a rule puts a vowel in where two consonants would else stand together at the edge of a word. That is
     one place and a reason both: a word begins and ends with at most one consonant where the vowel is put in."""
-    if rule.elsewhere or rule.there in (ZERO, NEXT) or "vowel" not in _of(rule.there) or rule.also is not None or rule.last is not None or rule.either:
+    if rule.elsewhere or rule.there in (ZERO, NEXT) or (rule.there != AGAIN and "vowel" not in _of(rule.there)) or rule.also is not None or rule.last is not None or rule.either:
         return False
     return tuple(None if wanted is None else "/".join(sorted(wanted)) for wanted in (rule.behind, rule.before, rule.after, rule.beyond)) in CLUSTERS
 
@@ -105,7 +107,7 @@ def _strain(rule: Rule) -> int:
 
 
 def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
-    if rule.there == NEXT:  # a sound wholly like its neighbour
+    if rule.there in (NEXT, AGAIN):  # a sound wholly like its neighbour, or the vowel before said again
         return True
     if _cluster(rule):  # a vowel put in where two consonants would stand together at the edge of a word
         return True
@@ -154,7 +156,7 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
     alike: dict[tuple[str, object], list[Rule]] = defaultdict(list)
     beside: dict[str, list[Rule]] = defaultdict(list)
     for rule in rules:
-        if rule.elsewhere != ZERO and rule.there != NEXT:
+        if rule.elsewhere != ZERO and rule.there not in (NEXT, AGAIN):
             alike[(_where(rule), ZERO if rule.there == ZERO else _steps(rule.there, rule.elsewhere))].append(rule)
             beside[_where(rule)].append(rule)
     have = {rule.elsewhere for rule in rules}
