@@ -2,8 +2,14 @@
 from __future__ import annotations
 
 import pytest
+from nca.abi import Request
+from nca.kernel import Kernel
+from nca.objects import Store
+from nca.packages import discover, install
+from nca.thinking import through
+from nca.workspace import Workspace
 
-from nca_phonetics import alphabet, segments
+from nca_phonetics import IPA, WORDING, alphabet, segments
 
 
 @pytest.mark.parametrize(("text", "words"), [
@@ -63,3 +69,12 @@ def test_letters_of_other_traditions_are_read() -> None:
 def test_what_is_not_one_segment_is_refused(text: str) -> None:
     with pytest.raises(alphabet.Unknown):
         segments.read(text)
+
+
+def test_the_kernel_words_a_listed_segment() -> None:
+    store = Store()
+    kernel = Kernel(install(store, discover(store).resolve("nca.phonetics")))
+    for text, words in (("mb", "prenasalized voiced bilabial plosive"), ("kp", "voiceless labial-velar plosive"),
+                        ("tr", "voiceless alveolar plosive, with rhotic release"), ("t", "voiceless alveolar plosive")):
+        asked = Request(WORDING.type(), ((IPA.type(), text),), required=frozenset({0}))
+        assert through(kernel, Workspace(), budget=6)(asked).value == words

@@ -95,7 +95,8 @@ letters with no tie bar, and listed as one segment they are one sound, of a kind
 voice, `ŋǀ` a click with air through the nose, `ʰk` and `ˀm` sounds that begin with breath or a closed glottis,
 `ai` a glide between two qualities, `tr` a plosive with a rhotic release, `tl` and `pm` with a lateral and a nasal
 one, `kǃx` a click whose back closure is let go as a fricative. Of two readings a description does not tell apart
-(`n̪|n`) it keeps what both say. `read` gives the terms and `said` the wording. Held against the 3,123 segments of
+(`n̪|n`) it keeps what both say. `read` gives the terms and `said` the wording, and `phonetics/sound-of` reads a listed segment so, so the kernel
+plans from `mb` to "prenasalized voiced bilabial plosive". Held against the 3,123 segments of
 PHOIBLE 2.0.1 (Moran and McCloy 2019; 3,020 inventories), the alphabet alone read 47.9% of the distinct segments and
 86.5% of the entries, where 85 and 97 had been said beforehand; with this module it read 87.6% and 99.3% on its first
 run, and with releases and the clicks' second letters, 96 having been said, it reads 96.3% and 99.8%. What it says

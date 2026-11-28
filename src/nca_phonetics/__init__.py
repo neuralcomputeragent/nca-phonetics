@@ -11,7 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet, alternations, analysis, shapes, stress, writing
+from . import alphabet, alternations, analysis, segments, shapes, stress, writing
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -252,12 +252,19 @@ class Tell:
 
 
 class SoundOf:
-    """What one symbol of the alphabet, with its marks, says of its sound."""
+    """What one symbol of the alphabet, with its marks, says of its sound; and what several letters say that a
+    description of a language lists as one segment (``mb``, ``kp``, ``tr``)."""
 
     manifest = SOUND_OF
 
     def invoke(self, symbol: str) -> frozenset[str]:
-        return alphabet.described(symbol)
+        try:
+            return alphabet.described(symbol)
+        except alphabet.Unknown:
+            read = segments.read(symbol)
+            if len(read) != 1:
+                raise alphabet.Unknown(f"{symbol!r} is a glide through {len(read)} qualities, not one sound") from None
+            return read[0]
 
 
 class SymbolFor:
@@ -456,4 +463,4 @@ def contribute(store: Store) -> Ref:
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
                             WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf, Underneath, SaidOfParts,
                             StressOf, StressIn, ShapeOf, CouldBe)))
-    return store.put(Composite("phonetics", "30", tuple(store.put(item) for item in items)))
+    return store.put(Composite("phonetics", "31", tuple(store.put(item) for item in items)))
