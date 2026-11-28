@@ -9,6 +9,7 @@ from nca.thinking import through
 from nca.workspace import Workspace
 
 from nca_phonetics import CUT, GLOSS, IPA, UNDER, alternations
+from nca_phonetics.surroundings import Rule
 
 
 def words(text: str) -> list[tuple[str, str]]:
@@ -118,6 +119,45 @@ def test_a_sound_made_unlike_its_neighbour_is_stated_by_what_it_loses() -> None:
                                           "ko-mɛɲ-a=to-know-end ɣo-kuu-a=to-die-end ko-rɛr-a=to-raise-end tar-a=count-end ɣor-a=buy-end"))
     assert found is not None
     assert [alternations.worded(rule) for rule in found.rules] == ["/k/ is [ɣ] where a voiceless sound follows the sound after"]
+
+
+def test_a_rule_is_stated_of_the_sounds_underneath_where_its_cause_is_dropped() -> None:
+    found = alternations.underlying(words("məm-bəli=act-buy mən-dapat=act-get məŋ-ɡali=act-dig məm-ukul=act-hit mən-ulis=act-write məŋ-irim=act-send "
+                                          "pukul=hit tulis=write kirim=send bəli=buy dapat=get ɡali=dig pakai=use bat͡ʃa=read tari=dance"))
+    assert found is not None and parts(found, "hit", "write", "send") == ["pukul", "tulis", "kirim"]
+    under = [rule for rule in found.rules if rule.under]
+    assert len(under) == 2 and all(str(rule).endswith(", by the sounds underneath") for rule in under)
+    assert [found.said(["act", stem]).replace(" ", "") for stem in ("use", "dance", "read")] == ["məmakai", "mənari", "məmbat͡ʃa"]
+
+
+def test_a_sound_is_like_the_next_of_its_kind_after() -> None:
+    found = alternations.underlying(words("s-apa=he-run s-iku=he-sit ʃ-apiʃo=he-plant ʃ-ukuʃ=he-dig s-omo=he-eat ʃ-emeʃa=he-walk ana=sing oloʃ=cut"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules] == ["/s/ is [ʃ] where the sibilant after is a postalveolar consonant"]
+    assert found.said(["he", "sing"]) == "s a n a" and found.said(["he", "cut"]) == "ʃ o l o ʃ"
+
+
+def test_a_sound_joins_a_kind_one_of_which_stands_earlier_and_that_rule_comes_first() -> None:
+    found = alternations.underlying(words("kud-idi=bite-did kun-ini=plant-did sos-ele=search-did non-ene=pick-did suk-idi=wash-did tum-ini=send-did "
+                                          "bud-idi=hit-did nik-ini=grind-did lob-a=fish-now meŋɡ-a=hate-now kud-a=bite-now kun-a=plant-now"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules][0] == "/l/ is [n] where a nasal stands earlier in the word"
+    assert "/l/ is [d] before a close vowel" in map(alternations.worded, found.rules)
+    assert found.said(["fish", "did"]) == "l o b e l e" and found.said(["hate", "did"]) == "m e ŋ ɡ e n e"
+
+
+def test_a_sound_is_put_in_between_two_sounds_of_one_class_of_two_terms() -> None:
+    found = alternations.underlying(words("at-eiti=to-go ad-bekti=to-run at-koʃti=to-strain ad-ɡauti=to-get ati-duoti=to-give ati-traukti=to-pull "
+                                          "at-praʃiti=to-ask at-neʃti=to-carry dirbti=work barti=scold leisti=let"))
+    assert found is not None and parts(found, "to") == ["at"]
+    assert "[i] is put in between two coronal plosive consonants" in map(alternations.worded, found.rules)
+    assert [found.said(["to", stem]).replace(" ", "") for stem in ("work", "scold", "let")] == ["atidirbti", "adbarti", "atleisti"]
+
+
+def test_of_two_rules_that_hold_the_earlier_is_followed() -> None:
+    first, second = Rule("a", "e", None, frozenset({"consonant"})), Rule("a", "o", None, frozenset({"nasal"}))
+    assert alternations.Underlying({"x": ("a", "n")}, (first, second)).said(["x"]) == "e n"
+    assert alternations.Underlying({"x": ("a", "n")}, (second, first)).said(["x"]) == "o n"
 
 
 def test_words_that_contradict_one_another_have_no_answer() -> None:

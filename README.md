@@ -227,16 +227,30 @@ answer is checked: every word given, said from its parts' underlying forms by th
 that waits on another's outcome gets it, and accounts are tried in the order of their worth until one does. Where
 none does, or the words contradict one another, the answer is nothing.
 
+Where no class of the sounds said beside an alternating sound says why, the sounds underneath are looked at in
+the same way, and a rule found there is stated of them and applied by them whatever becomes of them: a nasal
+takes the place of a stop that is itself dropped ("before a labial sound, by the sounds underneath"). The order of
+trust for one alternation is one class of what is said, one class of what is underneath, then the wider
+statements of each; of whole accounts with equally few places, the one with fewer rules of what is underneath. A
+sound may follow the next of its kind after as well as the last before (a prefix sibilant like a later one), and
+may join a kind because one of that kind stands earlier in the word (a lateral said nasal after a nasal anywhere).
+A sound put in where no one class of either neighbour says so may stand between two sounds of one class of two
+terms ("between two coronal plosive consonants"). Of a sound said three ways one way may come first: its rule is
+followed wherever it holds, and the other's need only be true of the places left. `Underlying.rules` is in that
+order, and of two rules that hold of one sound in one place the earlier is followed.
+
 Three sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
 The first, on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
 beforehand. The second, of my own devising like the first: 10 of 12, where 9 was said. The third, from the
 repertoire courses draw on: 5 of 12, where 9 was said, and two of the five were right by their tests and not by
-their rules. Run again on the module as it is, the three sets give 12, 12 and 6 (one of the third's problems had a
-word that contradicted its key; corrected, it is solved). Not reached: a cause that is itself changed or dropped
-by another rule (a vowel raised before a voiced consonant that is then said voiceless; a nasal that takes the
-place of a stop that is then dropped), which wants a rule's surroundings stated in what is underneath; a cause
-later in the word; a class of two terms on each side at once. Not tried: tone, stress, and words not cut into
-their parts.
+their rules. Run again on the module as it is, the three sets give 12, 12 and 11 (one of the third's problems had
+a word that contradicted its key, set right after its first run). The one still missed, a prefix of two sounds
+said as one before a vowel, is answered by an account that gives every word and test back but has the prefix
+underneath as it is said before a vowel; and a vowel raised before a voiced consonant that is then said voiceless
+is right by its tests through a rule that is an accident of the words given. Not reached: a choice between two
+accounts that both give the words back made by which change is the natural one; a sound wholly like its neighbour
+stated once for neighbours not yet met; kinds of sound some of which a rule passes over. Not tried: tone, stress,
+and words not cut into their parts.
 
 ## Writing down
 

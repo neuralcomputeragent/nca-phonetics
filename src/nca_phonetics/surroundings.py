@@ -27,7 +27,9 @@ class Rule:
     are one and the same, and it is enough that the sound before or the sound after is of it. ``behind`` and
     ``beyond`` are classes of the sound before the one before and of the sound after the one after, ``also`` is a
     second place where the phoneme is said the same way, and ``last`` is a class of the last sound before that is of
-    the kind ``tier`` names (the vowel before, the liquid before), whatever stands between."""
+    the kind ``tier`` names (the vowel before, the liquid before), whatever stands between; with ``onward`` it is the
+    next such sound after. With ``under`` the surroundings are the sounds of the word before any rule, where words
+    have such a line underneath."""
 
     elsewhere: str
     there: str
@@ -39,6 +41,8 @@ class Rule:
     also: Rule | None = None
     last: frozenset[str] | None = None
     tier: str = "vowel"
+    onward: bool = False
+    under: bool = False
 
     def __str__(self) -> str:
         return f"/{self.elsewhere}/ is [{self.there}] {self.place()}"
@@ -59,7 +63,8 @@ class Rule:
         elif self.after is not None and self.before == {"edge"}:
             place = f"before {named(self.after)} at the beginning of a word"
         elif self.before is not None and self.after is not None:
-            place = f"between {named(self.before)} and {named(self.after)}"
+            place = f"between two {named(self.before).split(' ', 1)[1]}s" if self.before == self.after and len(self.before) > 1 \
+                else f"between {named(self.before)} and {named(self.after)}"
         elif self.after is not None:
             place = "at the end of a word" if self.after == {"edge"} else f"before {named(self.after)}"
         elif self.before is not None:
@@ -71,8 +76,11 @@ class Rule:
         if self.behind is not None:
             place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"{named(self.behind)} stands before the sound before")
         if self.last is not None:
-            place += (" where " if place else "where ") + f"the {self.tier} before is {named(self.last)}"
-        return place if self.also is None else f"{place}, or {self.also.place()}"
+            place += (" where " if place else "where ") + (
+                f"a {self.tier} stands {'later' if self.onward else 'earlier'} in the word" if self.last == {self.tier}
+                else f"the {self.tier} {'after' if self.onward else 'before'} is {named(self.last)}")
+        place = place if self.also is None else f"{place}, or {self.also.place()}"
+        return f"{place}, by the sounds underneath" if self.under else place
 
     def terms(self) -> int:
         """How much the rule says of its place: the terms of its classes, those of a second place among them."""
@@ -80,11 +88,14 @@ class Rule:
         return mine + (self.also.terms() if self.also is not None else 0)
 
     def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None,
-              last: str | Sequence[str] | None = None) -> bool:
+              last: str | Sequence[str] | None = None, coming: Sequence[str] | None = None) -> bool:
         """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them and the
         last sound of the rule's kind before count where the rule names them and they are given; one not given is
         taken to fit. ``last`` is that sound, or the sounds before the place, the nearest first, for the rule to
-        find it among (the edge of the word where there is none)."""
+        find it among (the edge of the word where there is none); ``coming`` is the sounds after the place, the
+        nearest first, for a rule of the next sound of its kind."""
+        if self.onward:
+            last = coming
         if self.last is not None and last is not None and not isinstance(last, str):
             last = next((sound for sound in last if self.tier in _of(sound)), EDGE)
         fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
@@ -177,9 +188,10 @@ def _classes(mine: set[str], others: set[str]) -> tuple[list[frozenset[str]], in
 Shape = tuple[frozenset[str] | None, frozenset[str] | None, bool]
 
 
-def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]]) -> Iterator[tuple[Shape, int]]:
+def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]], twice: bool = False) -> Iterator[tuple[Shape, int]]:
     """The ways one sound's surroundings can be told from another's: by what follows, by what goes before, by one
-    class on either side, or by a class on each; each with how many classes had been tried when it was found."""
+    class on either side, or by a class on each; each with how many classes had been tried when it was found. With
+    ``twice``, where none of these does, by one class of two terms said of both neighbours."""
     after, tried = _classes({b for _, b in mine}, {b for _, b in other})
     for terms in after:
         yield (None, terms, False), tried
@@ -187,11 +199,13 @@ def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]]) -> Iterator[
     tried += more
     for terms in before:
         yield (terms, None, False), tried
+    found = len(after) + len(before)
     if not after and not before:
         beside = sorted(frozenset.intersection(*(_of(a) | _of(b) for a, b in mine)) - {"edge"}, key=lambda term: _rank(frozenset({term})))
         tried += len(beside)
         one = [term for term in beside if not any(term in _of(a) | _of(b) for a, b in other)][:MOST]
         for term in one:
+            found += 1
             yield (frozenset({term}), frozenset({term}), True), tried
         if not one:  # no one term on either side: a class of two terms said of one and the same neighbour
             def beside_all(terms: frozenset[str], places: set[tuple[str, str]]) -> list[bool]:
@@ -200,16 +214,22 @@ def _rules(mine: set[tuple[str, str]], other: set[tuple[str, str]]) -> Iterator[
             two = [terms for terms in map(frozenset, combinations(beside, 2)) if all(beside_all(terms, mine))]
             tried += len(two)
             for terms in sorted((terms for terms in two if not any(beside_all(terms, other))), key=_rank)[:MOST]:
+                found += 1
                 yield (terms, terms, True), tried
     left = sorted(frozenset.intersection(*(_of(a) for a, _ in mine)), key=lambda term: _rank(frozenset({term})))
     right = sorted(frozenset.intersection(*(_of(b) for _, b in mine)), key=lambda term: _rank(frozenset({term})))
-    found = 0
+    each = 0
     for a_term in left:
         for b_term in right:
             tried += 1
-            if found < MOST and not any(a_term in _of(a) and b_term in _of(b) for a, b in other):
-                found += 1
+            if each < MOST and not any(a_term in _of(a) and b_term in _of(b) for a, b in other):
+                each += 1
                 yield (frozenset({a_term}), frozenset({b_term}), False), tried
+    if twice and not found and not each:
+        pairs = sorted((terms for terms in map(frozenset, combinations([term for term in left if term in right], 2))
+                        if not any(terms <= _of(a) and terms <= _of(b) for a, b in other)), key=_rank)
+        for terms in pairs[:MOST]:
+            yield (terms, terms, False), tried + len(pairs)
 
 
 Wide = tuple[str, str, str, str]
