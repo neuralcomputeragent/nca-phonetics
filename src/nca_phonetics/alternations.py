@@ -427,18 +427,18 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             continue
         ahead = {item for *_, item in choice if item is not None}
 
-        why: dict[tuple[Item, int], bool] = {}
-        worded_as: dict[int, str] = {}  # by the rule itself, not its contents: every rule here lasts as long as this choice
+        why: dict[tuple[Item, int], tuple[Rule, bool]] = {}
+        worded_as: dict[int, tuple[Rule, str]] = {}  # by the rule itself, not its contents; the rule is held, so that no other takes its place
 
         def where(rule: Rule) -> str:
             if id(rule) not in worded_as:
-                worded_as[id(rule)] = rule.place()
-            return worded_as[id(rule)]
+                worded_as[id(rule)] = rule, rule.place()
+            return worded_as[id(rule)][1]
 
         def reasoned(item: Item, rule: Rule) -> bool:
             if (item, id(rule)) not in why:
-                why[(item, id(rule))] = _reasoned(rule, spots[item][rule.under], known)
-            return why[(item, id(rule))]
+                why[(item, id(rule))] = rule, _reasoned(rule, spots[item][rule.under], known)
+            return why[(item, id(rule))][1]
 
         def stated(offered: dict[Item, list[Rule]], by_change: bool) -> dict[Item, Rule]:
             """Rules chosen one at a time: the place (or the change in a place) that states the most of what is left, then

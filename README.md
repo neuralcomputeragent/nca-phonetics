@@ -292,8 +292,8 @@ after it: of two accounts otherwise alike, a consonant is underneath as it is sa
 at its neighbour's place has its reason; and a change found in several sounds is carried to a sound of the
 plainest class none of which stands there unchanged, where what it would gain is borne by a sound of its manner
 that the words hold (`e` long where `a`, `o` and `u` are, long vowels being met; no voiceless nasals where stops
-are voiceless). The seven sets then give 12, 12, 11, 11, 12, 8 and 8. Not reached in the seventh: a part said
-twice, a vowel put in that copies the vowel before, a stop dropped between two consonants where the sounds that
+are voiceless). The seven sets then give 12, 12, 11, 11, 12, 8 and 7. Not reached in the seventh: a part said
+twice, a stop put in between a nasal and a liquid (right by its tests, with a stop underneath that is dropped), a vowel put in that copies the vowel before, a stop dropped between two consonants where the sounds that
 alternate show only "before a consonant", and a nasal before voiced stops at the beginning of a word, which the
 words given also allow to be a nasal dropped after a prefix. Stress is not tried.
 

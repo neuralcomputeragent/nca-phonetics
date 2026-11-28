@@ -313,10 +313,3 @@ def test_a_consonant_is_underneath_as_it_is_said_before_a_vowel() -> None:
                                           "tom-ka=book-to nata=cream nata-ka=cream-to sun-e=sound-s"))
     assert found is not None and parts(found, "bread", "flax") == ["pan", "lin"]
     assert found.said(["sound"]) == "s u ŋ"
-
-
-def test_a_stop_put_in_at_its_neighbours_place_outweighs_a_stop_underneath() -> None:
-    found = alternations.underlying(words("tom=thunder tom-bra=thunder-ous sen=snow sen-dra=snow-ous kaŋ=ice kaŋ-ɡra=ice-ous tal=wind "
-                                          "tal-ra=wind-ous pe=rain pe-ra=rain-ous lim=mud run=fog"))
-    assert found is not None and parts(found, "ous") == ["ra"]
-    assert found.said(["mud", "ous"]) == "l i m b r a"
