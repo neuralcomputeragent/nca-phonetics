@@ -169,8 +169,9 @@ more of the problems already seen and changed no answer on the two sets written 
 when three named problems were found that no class of the neighbours states, took the next set from 8 to 12. What
 is still missing with no sound named is a change whose reason no key shows and no general rule covers (`r` for `l`
 after coronals, a vowel creaky before a glottal stop), a rule beyond the neighbours that is no vowel taking after a
-vowel (a closed syllable, the voicing of the consonant two sounds on), and two sounds the chart puts far apart
-(`v` and `w`, a glide and its vowel).
+vowel (a closed syllable, the voicing of the consonant two sounds on), and two sounds the chart puts far apart (a
+glide and its vowel, `t` and a tap). A fricative and an approximant count as half a step of manner apart, as a
+plosive and its affricate do, which brought `v` and `w` within reach and solved two problems already seen.
 
 An analysis also answers what a course asks next. `Analysis.phonemic` writes a word as its phonemes, and
 `Analysis.said` says a word given by its phonemes: each phoneme in the way its rules give between its neighbours as

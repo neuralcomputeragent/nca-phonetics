@@ -12,7 +12,8 @@ from . import alphabet
 EDGE = "#"
 NEAR = 1.5
 """Two sounds may be one phoneme when they are at most this far apart: one for a different voicing, manner, place,
-or rounding (a half where the place is of the same part of the mouth, or one is a plosive and the other an affricate),
+or rounding (a half where the place is of the same part of the mouth, where one is a plosive and the other an
+affricate, or one a fricative and the other an approximant),
 a half for each step of the chart between
 two heights or two backnesses, and three quarters for each mark said of one and not of the other."""
 MOST = 8
@@ -121,8 +122,8 @@ def apart(first: str, second: str) -> float:
     for kinds in (alphabet.ROUNDINGS, alphabet.VOICINGS):  # a vowel of which no rounding is said differs from none by it
         total += float(bool(a & frozenset(kinds)) and bool(b & frozenset(kinds)) and (a & frozenset(kinds)) != (b & frozenset(kinds)))
     manners = frozenset({*alphabet.MANNERS, "lateral"})
-    if (a & manners) != (b & manners):  # an affricate is a plosive let go slowly
-        total += 0.5 if (a ^ b) & manners == {"plosive", "affricate"} else 1.0
+    if (a & manners) != (b & manners):  # an affricate is a plosive let go slowly, an approximant a fricative made wider
+        total += 0.5 if (a ^ b) & manners in ({"plosive", "affricate"}, {"fricative", "approximant"}) else 1.0
     places = frozenset(alphabet.PLACES)
     if (a & places) != (b & places):
         parts = frozenset({"labial", "coronal", "dorsal", "laryngeal"})

@@ -180,6 +180,12 @@ def test_of_two_rules_that_fit_as_well_the_one_that_names_the_reason_is_stated()
     assert [str(rule) for rule in analysis.analysed(harmony).rules] == ["/i/ is [y] where a rounded vowel follows the sound after"]
 
 
+def test_a_fricative_and_an_approximant_are_near_enough_to_be_one_phoneme() -> None:
+    assert analysis.apart("v", "w") == 1.5 and analysis.apart("ʝ", "j") == 0.5 and analysis.apart("p", "f") == 1.5
+    found = analysis.analysed("wino wesna wiʃnʲa wikno wulɪtsʲa dawno slowo vdɔma vtʃora vlada vzʲatɪ lev krɔv prawda".split(), asked=[("v", "w")])
+    assert groups(found) == {frozenset({"v", "w"})}
+
+
 def test_a_class_of_two_terms_may_stand_on_either_side() -> None:
     found = analysis.analysed("ʃi iʃ ʃika miʃ kiʃa sa as suka mus kosa aʃi iʃa sela pes".split())
     assert [str(rule) for rule in found.rules] == ["/s/ is [ʃ] next to a close front vowel"]
