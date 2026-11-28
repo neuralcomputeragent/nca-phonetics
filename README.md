@@ -272,7 +272,20 @@ gives every word and test back but is not the key's: a prefix of two sounds said
 underneath as it is said before a vowel, and a vowel put in), and a vowel put in before a consonant then said as a
 vowel (the vowel underneath, and dropped). In both the words given do not refute the other account. A vowel
 raised before a voiced consonant that is then said voiceless is right by its tests through a rule that is an
-accident of the words given. Not tried: tone and stress.
+accident of the words given.
+
+A sixth set, of twelve kinds none of the five had, was written whole after that and run once: 3 of 12, where 8
+was said. The second runs above measured what the module had been given after each set, not what it does on a
+new one; the first runs, 6, 10, 5, 6, 8 and 3, are the honest figure, and the last is the lowest because its kinds
+were chosen to be new. What the misses wanted was not six more kinds but four general things, added since: what
+each part has underneath is read off the one surrounding where the parts differ (a stem's nasal that takes the
+place of the next stop is what the bare word says); a sound met only where a rule gives it has the rule's sound
+underneath when it stands where the rule looks out of its part; a sound changed next to the very same sound is so
+stated, of every sound; a sound may lose what a later sound has; and a glide put in beside the vowel of its own
+gesture has its reason. With these the sixth set gives 8 and the five before it are unchanged. Still missed there:
+two sounds that change places (right by its tests, as a sound dropped and a sound put in), two vowels made one,
+and a suffix's tone, which follows the stem's last tone while the stem's own tones do not follow each other.
+Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most

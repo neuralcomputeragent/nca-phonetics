@@ -264,3 +264,38 @@ def test_the_kernel_finds_underlying_forms_and_says_a_word_of_the_parts() -> Non
     assert "".join(found.parts["wheel"]) == "rad"
     asked = Request(IPA.type(), ((UNDER.type(), found), (GLOSS.type(), "day-s")), required=frozenset({0, 1}))
     assert through(kernel, Workspace(), budget=4)(asked).value == "t a ɡ ə"
+
+
+def test_what_a_part_has_underneath_is_read_where_the_parts_differ() -> None:
+    found = alternations.underlying(words("tan=sand tam-pa=sand-with tan-ta=sand-at taŋ-ka=sand-to lom=salt lom-pa=salt-with lon-ta=salt-at "
+                                          "loŋ-ka=salt-to kiŋ=ice kim-pa=ice-with kin-ta=ice-at kiŋ-ka=ice-to sel=sun sel-pa=sun-with sel-ta=sun-at "
+                                          "sel-ka=sun-to pam=milk"))
+    assert found is not None and parts(found, "sand", "salt", "ice") == ["tan", "lom", "kiŋ"]  # as the bare word says them
+    assert found.said(["milk", "to"]) == "p a ŋ k a" and found.said(["milk", "at"]) == "p a n t a"
+
+
+def test_a_sound_met_only_where_a_rule_gives_it_is_the_rules_sound_underneath() -> None:
+    found = alternations.underlying(words("pɛt=foot pet-a=foot-of pɛt-ka=foot-to mɔl=hand mol-a=hand-of mɔl-ka=hand-to sin=eye sin-a=eye-of "
+                                          "sin-ka=eye-to se=tea se-ka=tea-to no=well no-ka=well-to ker-a=door-of tɔp=roof"))
+    assert found is not None
+    assert found.said(["door"]) == "k ɛ r" and found.said(["door", "to"]) == "k ɛ r k a" and found.said(["roof", "of"]) == "t o p a"
+
+
+def test_a_sound_dropped_after_the_same_sound_is_dropped_whichever_it_is() -> None:
+    found = alternations.underlying(words("mat=house mat-a=house-at mat-ka=house-to mat-pa=house-from lop=sea lop-ta=sea-at lop-ka=sea-to "
+                                          "sek=tree sek-ta=tree-at sek-a=tree-to sek-pa=tree-from nu=hill nu-ta=hill-at nu-ka=hill-to nu-pa=hill-from"))
+    assert found is not None and "/t/ is dropped after the same sound" in [alternations.worded(rule) for rule in found.rules]
+    assert found.said(["sea", "from"]) == "l o p a"  # a consonant never seen dropped
+
+
+def test_a_sound_loses_what_a_later_sound_has() -> None:
+    found = alternations.underlying(words("pʰal=leaf pal-tʰa=leaf-at pʰal-na=leaf-of kʰun=bone kun-tʰa=bone-at kʰun-na=bone-of mal=fish "
+                                          "mal-tʰa=fish-at mal-na=fish-of pal=stone pal-tʰa=stone-at pal-na=stone-of tʰum-na=well-of"))
+    assert found is not None and parts(found, "leaf", "stone") == ["pʰal", "pal"]
+    assert found.said(["well", "at"]) == "t u m tʰ a"
+
+
+def test_a_glide_put_in_beside_its_kin_vowel_outweighs_a_glide_dropped() -> None:
+    found = alternations.underlying(words("mati=eye mati-ja=eye-the mati-ta=eye-at sulu=arm sulu-wa=arm-the sulu-ta=arm-at pone=nose "
+                                          "pone-ja=nose-the tako=hand tako-wa=hand-the lan=ear lan-a=ear-the lan-ta=ear-at banja=river tapwa=stone"))
+    assert found is not None and parts(found, "the") == ["a"]

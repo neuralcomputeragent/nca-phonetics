@@ -27,6 +27,9 @@ gains in a consonant's, and the other way."""
 MOST = 8
 """So many classes on either side, and so many pairs of classes on both, are considered for one pair of sounds."""
 
+SAME = "the same"
+"""The class of a neighbour that is the very sound a rule is of: a sound dropped after the same sound."""
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -38,7 +41,8 @@ class Rule:
     the kind ``tier`` names (the vowel before, the liquid before), whatever stands between; with ``onward`` it is the
     next such sound after. With ``under`` the surroundings are the sounds of the word before any rule, where words
     have such a line underneath. With ``joint`` the neighbour the rule names belongs to another part of the word
-    than the sound, where words are given in their parts."""
+    than the sound, where words are given in their parts. The class ``SAME`` alone is of a neighbour that is the
+    phoneme's own sound."""
 
     elsewhere: str
     there: str
@@ -63,6 +67,8 @@ class Rule:
             kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS)
                                        | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral", "tense", "lax"}) \
                 else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
+            if terms == {SAME}:
+                return "the same sound"
             words = " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
             return f"an {words}" if words[0] in "aeiou" else f"a {words}"
 
@@ -111,7 +117,8 @@ class Rule:
             last = coming
         if self.last is not None and last is not None and not isinstance(last, str):
             last = next((sound for sound in last if self.tier in _of(sound)), EDGE)
-        fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
+        fits = [wanted is None or (neighbour == self.elsewhere if wanted == {SAME} else wanted <= _of(neighbour))
+                for wanted, neighbour in ((self.before, before), (self.after, after))]
         far = all(wanted is None or neighbour is None or wanted <= _of(neighbour)
                   for wanted, neighbour in ((self.behind, behind), (self.beyond, beyond), (self.last, last)))
         met = not self.joint or joint is None or ((self.before is None or joint[0]) and (self.after is None or joint[1]))

@@ -19,9 +19,13 @@ that alternate, some parts may have the one underneath and others the other, wit
 said beside an alternating sound do not say why and the sounds underneath do, the rule is stated of those: a nasal
 takes the place of a stop that is itself dropped. Of a sound said three ways, one way may come before the other:
 its rule is followed wherever it holds, and the other's need only be true of the places left. A sound said in
-several ways, each the same as the sound after it, is said as the next sound, in one rule. A sound that stands only
-where a rule gives it, at the edge of a part past which the rule looks, has underneath the sound the rule makes it
-from: beside another part it would be said otherwise. Within a part it could never be, and is left as it is said.
+several ways, each the same as the sound after it, is said as the next sound, in one rule. A sound met only
+where a rule gives it, in a place of its part that the rule looks out of, has underneath the sound the rule makes
+it from, unless the two sounds stand in surroundings of one sort somewhere: beside another part it would be said
+otherwise. Within a part it could never be, and is left as it is said. Where several parts alternate among the
+same sounds and are said differently in one surrounding (the bare word, or before a vowel), each has underneath
+what it is said with there. A sound changed or dropped only next to the very same sound is so stated, and the
+statement is of every sound; and a sound may lose what a sound later or earlier in the word has.
 
 Accounts are weighed in this order: the fewest places, two places joined counting as two unless they are the end of
 a syllable (the end of a word, or before a consonant); the most changes that have their reasons; the least strained
@@ -40,22 +44,16 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from functools import lru_cache
 from itertools import islice, permutations, product
 
-from . import alphabet, parting
-from .reasons import Lessons, _steps, lessons, natural, natural_wider, stated_by_reason
-from .surroundings import EDGE, MOST, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
+from . import parting
+from .reasons import Lessons, _steps, lessons
+from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
+from .weighing import NEXT, ZERO, Place, _holds, _places, _reasoned, _sort, _strain, _told, _where, _widened, _wordiness
 
-Place = tuple[str, str, str, str, tuple[str, ...], tuple[str, ...], tuple[bool, bool]]
-"""A place in a word: the sound before the one before, the one before, the one after, the one after that, all the
-sounds before, the nearest first, all the sounds after, the nearest first, and whether the sound before and the
-sound after belong to another part of the word."""
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
 
-ZERO = ""
-"""Nothing, where a part said one way has a sound and said another way has none."""
 MANY = 4096
 """So many choices of what the alternating sounds are underneath are weighed."""
 SPLIT = 6
@@ -70,8 +68,6 @@ RULE = 2.0
 and what each step of a rule's strain costs: a contrived rule is longer to state than a plain one."""
 MEND = 256
 """So many times at most is an account whose words do not come back tried again with one rule stated otherwise."""
-NEXT = "\u2192"
-"""In place of the sound a rule gives: the same as the sound after."""
 
 
 def _beside(line: Sequence[str], at: int, part: Sequence[int] | None = None) -> Place:
@@ -89,10 +85,6 @@ def _between(line: Sequence[str], at: int, part: Sequence[int] | None = None) ->
     sides = [next((part[k] for k in order if line[k]), None) for order in (range(at - 1, -1, -1), range(at, len(line)))] if part else [None]
     meet = None not in sides and sides[0] != sides[1]
     return (*_beside([*line[:at], "?", *line[at:]], at)[:6], (meet, meet))
-
-
-def _holds(rule: Rule, place: Place) -> bool:
-    return rule.holds(place[1], place[2], place[0], place[3], place[4], place[5], place[6])
 
 
 def _followed(rules: Sequence[Rule], sound: str, place: Place, low: Place) -> Rule | None:
@@ -199,58 +191,6 @@ def _framed(ways: set[tuple[str, ...]]) -> dict[tuple[str, ...], tuple[str, ...]
     return out
 
 
-def _wordiness(rule: Rule) -> int:
-    """How far a rule's classes are from the plainest words (vowel, consonant, the edge of a word)."""
-    mine = sum(_rank(wanted)[0] for wanted in (rule.before, rule.after, rule.behind, rule.beyond, rule.last) if wanted is not None)
-    return mine + (_wordiness(rule.also) if rule.also is not None else 0)
-
-
-def _told(rule: Rule) -> tuple[int, int]:
-    """How many terms of a rule's classes name its reason: what the sound gains there, and what it loses there (a
-    sound made unlike its neighbour loses what the neighbour has)."""
-    if ZERO in (rule.elsewhere, rule.there) or rule.there == NEXT:
-        return 0, 0
-    lost = alphabet.described(rule.elsewhere) - alphabet.described(rule.there)
-    return stated_by_reason(rule), sum(len(wanted & lost) for part in (rule, rule.also) if part is not None
-                                       for wanted in (part.before, part.after, part.behind, part.beyond, part.last) if wanted is not None)
-
-
-@lru_cache(maxsize=65536)
-def _where(rule: Rule) -> str:
-    return rule.place()
-
-
-def _places(rule: Rule) -> int:
-    """How many places a rule states: two where two are joined, but for the end of a syllable (at the end of a word,
-    or before a consonant) and its beginning, each one place that the classes have no one word for."""
-    if rule.also is None:
-        return 1
-    sides = [{frozenset(part.before or ()) for part in (rule, rule.also)}, {frozenset(part.after or ()) for part in (rule, rule.also)}]
-    bare = all(part.behind is None and part.beyond is None and part.last is None and not part.either for part in (rule, rule.also))
-    return 1 if bare and sorted(sides, key=len) == [{frozenset()}, {frozenset({"edge"}), frozenset({"consonant"})}] else 2
-
-
-def _strain(rule: Rule) -> int:
-    """How far a rule is from the plainest kind, in the order of trust: one class of what is said; one class where
-    two parts meet, or of what is underneath; a statement with a sound beyond a neighbour, of what is said and then of
-    what is underneath; two places joined, likewise."""
-    return (4 if _places(rule) > 1 else 2 if rule.behind is not None or rule.beyond is not None else 0) + (rule.under or rule.joint)
-
-
-def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
-    if rule.there == NEXT:  # a sound wholly like its neighbour
-        return True
-    if ZERO in (rule.elsewhere, rule.there):
-        return False
-    if rule.last is not None:  # a sound takes after the last of its kind before in what it gains, or loses what that one has
-        return bool(((_of(rule.there) - _of(rule.elsewhere)) | (_of(rule.elsewhere) - _of(rule.there))) & (rule.last | {rule.tier}))
-    if rule.also is None and rule.behind is None and rule.beyond is None:
-        return natural(rule, {(place[1], place[2]) for place in mine}, known)
-    if rule.also is None and (rule.before is not None or rule.after is not None):  # a natural place, narrowed by a sound beyond
-        return natural(replace(rule, behind=None, beyond=None), {(place[1], place[2]) for place in mine}, known)
-    return natural_wider(rule, {place[:4] for place in mine}, known)
-
-
 def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -> Underlying | None:
     """The underlying forms of the parts of these words and the rules that give the words as said, or nothing where
     no account stands or the words do not come back. Words given uncut are cut first: of the likeliest cuttings
@@ -315,13 +255,19 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
         if key not in found:
             near, theirs = {(place[1], place[2]) for place in mine}, {(place[1], place[2]) for place in other}
             out = [Rule(first, second, *shape) for shape, _ in islice(_rules(near, theirs, twice=True), MOST)] if mine and not near & theirs else []
-            gained = sorted(_of(second) - _of(first) - set(TIERS), key=lambda term: _rank(frozenset({term}))) if first and second else []
+            for side in (1, 2) if mine and first else ():  # next to the very same sound, and nowhere else next to it
+                if all(place[side] == first for place in mine) and not any(place[side] == first for place in other):
+                    out.insert(0, Rule(first, second, *((frozenset({SAME}), None) if side == 1 else (None, frozenset({SAME})))))
+            both = (_of(second) | _of(first)) - (_of(second) & _of(first)) - set(TIERS) if first and second else set()
+            gained = sorted(both, key=lambda term: (term not in _of(second), _rank(frozenset({term}))))  # what the sound gains, then what it loses
             for tier, onward in product((*TIERS, *gained), (False, True)) if mine and not out and first and second else ():
-                if tier in _of(second):
+                if tier not in TIERS and tier not in _of(second) and wide(first, second, mine, other):
+                    continue  # what the sound loses is told nearer by a sound beyond a neighbour
+                if tier in _of(second) or tier in gained:
                     nearest = [{next((sound for sound in place[5 if onward else 4] if tier in _of(sound)), EDGE) for place in some} for some in (mine, other)]
                     if tier in TIERS:
                         out = [Rule(first, second, None, None, last=terms, tier=tier, onward=onward) for terms in _classes(*nearest)[0]]
-                    elif EDGE not in nearest[0] and nearest[1] <= {EDGE}:  # of what the sound gains, one stands earlier (or later) and nowhere else
+                    elif EDGE not in nearest[0] and nearest[1] <= {EDGE}:  # of what the sound gains or loses, one stands earlier (or later) and nowhere else
                         out = [Rule(first, second, None, None, last=frozenset({tier}), tier=tier, onward=onward)]
                     if out:
                         break
@@ -386,6 +332,20 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                     items[(kind, first, second)] = (easy, [] if easy else wide(first, second, mine, other), mine, other, None)
                 if all(easy or more for easy, more, *_ in items.values()):
                     out.append((has, items, None))
+        elif ZERO not in kind and len(where) > 1:  # each place as it is said in one surrounding where the places differ
+            for side, sort in product((2, 1), ("edge", "vowel", "consonant")):
+                shown = [{sound for sound, met_in in places[place].items() if any(_sort(at[side]) == sort for at in met_in)} for place in where]
+                if all(len(sounds) == 1 for sounds in shown) and len(set(map(frozenset, shown))) > 1:
+                    has = {place: next(iter(sounds)) for place, sounds in zip(where, shown)}
+                    items = {}
+                    for first, second in permutations(sorted(kind), 2):
+                        mine = set().union(*(places[place].get(second, set()) for place in where if has[place] == first))
+                        other = set().union(*(sounds.get(first, set()) for place, sounds in places.items() if has.get(place) in (None, first)))
+                        easy = plain(first, second, mine, other) if mine else []
+                        if mine:
+                            items[(kind, first, second)] = (easy, [] if easy else wide(first, second, mine, other), mine, other, None)
+                    if items and all(easy or more for easy, more, *_ in items.values()) and not any(has == had for had, *_ in out):
+                        out.append((has, items, None))
         return out
 
     def beneath(has: dict[tuple[str, int], str]) -> list[list[tuple[str, int, str, str]]]:
@@ -525,14 +485,21 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             sounds, part = [sound for *_, sound in line if sound], [number for (*_, sound), number in zip(line, owner) if sound]
             for at, sound in enumerate(sounds):
                 deep[sound].add(_beside(sounds, at, part))
-        for rule in taken:  # a sound that stands only where a rule gives it, at an edge the rule looks past
-            if not rule.under and rule.also is None and ZERO not in (rule.elsewhere, rule.there) and rule.there != NEXT and all(
-                    _holds(rule, place) for place in around[rule.there]):
+        for rule in taken:  # a sound that stands only where a rule gives it, in a place of its part the rule looks out of
+            if not rule.under and rule.also is None and ZERO not in (rule.elsewhere, rule.there) and rule.there != NEXT:
                 back = rule.before is not None or rule.behind is not None or (rule.last is not None and not rule.onward)
                 on = rule.after is not None or rule.beyond is not None or (rule.last is not None and rule.onward)
+                if back == on:
+                    continue
+                near, far = (1, 0) if back else (2, 3)
+                sorts = [{(_sort(place[near]), _sort(place[far])) for place in around[sound]} for sound in (rule.there, rule.elsewhere)]
+                if not all(_holds(rule, place) for place in around[rule.there]) and sorts[0] & sorts[1]:
+                    continue  # the two sounds stand in surroundings of one sort: the sound may be itself underneath
+                reach = 2 if (rule.behind if back else rule.beyond) is not None else 1
                 for name in frames:
-                    for within in {0} if back and not on else {len(under[name]) - 1} if on and not back else ():
-                        if under[name][within] == rule.there and len(places[(name, within)]) == 1:
+                    for within in range(min(reach, len(under[name]))) if back else range(max(len(under[name]) - reach, 0), len(under[name])):
+                        mine = places[(name, within)]
+                        if under[name][within] == rule.there and len(mine) == 1 and all(_holds(rule, place) for place in mine[rule.there]):
                             under[name][within] = rule.elsewhere
         rules = list(dict.fromkeys([*taken, *_widened(taken, around, deep)]))
         answer = Underlying({name: tuple(sound for sound in sounds if sound) for name, sounds in under.items()}, tuple(rules))
@@ -550,64 +517,3 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
         if answer is not None:
             return sum({_where(rule): _places(rule) + _strain(rule) for rule in taken.values()}.values()), answer
     return None
-
-
-def _changed(sound: str, change: object) -> str | None:
-    """A sound after a change (the steps of it, or nothing for a sound dropped), where the change can be made in it
-    and the alphabet writes the outcome."""
-    if change == ZERO:
-        return ZERO
-    terms = alphabet.described(sound)
-    for lost, gained in change:
-        if not lost <= terms:
-            return None
-        terms = terms - lost | gained
-    try:
-        return alphabet.symbol(terms)
-    except alphabet.Unknown:
-        return None
-
-
-def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, set[Place]]) -> list[Rule]:
-    """The same rules for the sounds of their class that do not alternate in the words given. Rules that change
-    several sounds alike in one place are one rule of a class of sounds: the plainest class of them that the rule is
-    true of, no sound of it that the change can be made in standing in the place unchanged. The change is made in a
-    further sound only where it gives a sound the language has: voiced stops voiceless at the end of a word do not
-    make voiceless nasals of the nasals. But a sound that has every class shared by the sounds changed in one place,
-    and nowhere stands there unchanged, is changed as the nearest of them is, even where that gives a sound not
-    met: with ``t``, ``s`` and ``z`` said farther back before a front vowel, ``d`` is too. ``deep`` has each
-    sound's places among the sounds underneath, which a rule of those is held against."""
-    alike: dict[tuple[str, object], list[Rule]] = defaultdict(list)
-    beside: dict[str, list[Rule]] = defaultdict(list)
-    for rule in rules:
-        if rule.elsewhere != ZERO and rule.there != NEXT:
-            alike[(_where(rule), ZERO if rule.there == ZERO else _steps(rule.there, rule.elsewhere))].append(rule)
-            beside[_where(rule)].append(rule)
-    have = {rule.elsewhere for rule in rules}
-    out: list[Rule] = []
-
-    def kept(shape: Rule, sound: str) -> bool:
-        """Whether the sound stands unchanged somewhere in the rule's place."""
-        return any(_holds(shape, place) for place in (deep if shape.under else around).get(sound, ()))
-
-    for (_, change), some in alike.items():
-        if len(some) < 2:
-            continue
-        common = frozenset.intersection(*(_of(rule.elsewhere) for rule in some))
-        for term in sorted(common, key=lambda term: _rank(frozenset({term}))):
-            more = [sound for sound in around if sound and sound not in have and term in _of(sound) and _changed(sound, change) in around.keys() - {sound}]
-            if not any(kept(some[0], sound) for sound in more):
-                out += [replace(some[0], elsewhere=sound, there=_changed(sound, change) or ZERO) for sound in more]
-                break
-    for some in beside.values():
-        if len(some) < 2 or any(rule.there == ZERO for rule in some):
-            continue
-        common = frozenset.intersection(*(_of(rule.elsewhere) for rule in some))
-        manners = frozenset({*alphabet.MANNERS, "lateral"})
-        for sound in around:
-            if sound and sound not in have | {rule.elsewhere for rule in out} and common <= _of(sound) and not kept(some[0], sound):
-                near = sorted(some, key=lambda rule: (alphabet.described(rule.elsewhere) & manners != alphabet.described(sound) & manners, apart(rule.elsewhere, sound)))
-                image = next((there for there in (_changed(sound, _steps(rule.there, rule.elsewhere)) for rule in near) if there), None)
-                if image is not None and image != sound:
-                    out.append(replace(some[0], elsewhere=sound, there=image))
-    return out
