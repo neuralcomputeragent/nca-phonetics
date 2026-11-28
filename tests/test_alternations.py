@@ -299,3 +299,24 @@ def test_a_glide_put_in_beside_its_kin_vowel_outweighs_a_glide_dropped() -> None
     found = alternations.underlying(words("mati=eye mati-ja=eye-the mati-ta=eye-at sulu=arm sulu-wa=arm-the sulu-ta=arm-at pone=nose "
                                           "pone-ja=nose-the tako=hand tako-wa=hand-the lan=ear lan-a=ear-the lan-ta=ear-at banja=river tapwa=stone"))
     assert found is not None and parts(found, "the") == ["a"]
+
+
+def test_a_change_is_carried_to_a_sound_of_the_plainest_class_where_its_like_is_met() -> None:
+    found = alternations.underlying(words("tal=valley taːl-a=valley-s tal-ta=valley-at mon=hill moːn-a=hill-s maːn=moon maːn-a=moon-s "
+                                          "maːn-ta=moon-at siːr=river siːr-a=river-s kup=cup kuːp-a=cup-s pes=leg"))
+    assert found is not None and parts(found, "valley", "moon") == ["tal", "maːn"]
+    assert found.said(["leg", "s"]) == "p eː s a"  # no long e among the words, but long vowels are
+
+
+def test_a_consonant_is_underneath_as_it_is_said_before_a_vowel() -> None:
+    found = alternations.underlying(words("paŋ=bread pan-e=bread-s paŋ-ka=bread-to liŋ=flax lin-e=flax-s liŋ-ka=flax-to tom=book tom-e=book-s "
+                                          "tom-ka=book-to nata=cream nata-ka=cream-to sun-e=sound-s"))
+    assert found is not None and parts(found, "bread", "flax") == ["pan", "lin"]
+    assert found.said(["sound"]) == "s u ŋ"
+
+
+def test_a_stop_put_in_at_its_neighbours_place_outweighs_a_stop_underneath() -> None:
+    found = alternations.underlying(words("tom=thunder tom-bra=thunder-ous sen=snow sen-dra=snow-ous kaŋ=ice kaŋ-ɡra=ice-ous tal=wind "
+                                          "tal-ra=wind-ous pe=rain pe-ra=rain-ous lim=mud run=fog"))
+    assert found is not None and parts(found, "ous") == ["ra"]
+    assert found.said(["mud", "ous"]) == "l i m b r a"

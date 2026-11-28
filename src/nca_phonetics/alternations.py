@@ -49,7 +49,7 @@ from itertools import islice, permutations, product
 from . import parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
-from .weighing import NEXT, ZERO, Place, _holds, _places, _reasoned, _sort, _strain, _told, _where, _widened, _wordiness
+from .weighing import NEXT, ZERO, Place, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
 
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
@@ -467,7 +467,7 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
                         key=lambda some: len({(where(rule), changed(item, rule)) for item, rule in some.items()}))
             rules = list({(where(rule), changed(item, rule)): rule for item, rule in taken.items()}.values())
             reasons = sum(reasoned(item, rule) for item, rule in taken.items())
-            weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), *map(sum, zip(*map(_told, taken.values()))),
+            weighed.append(((-sum({where(rule): _places(rule) for rule in rules}.values()), reasons, -sum(map(_strain, rules)), -sum(map(_weak, rules)), *map(sum, zip(*map(_told, taken.values()))),
                              -sum(map(_wordiness, taken.values())), -sum(rule.terms() for rule in taken.values())), taken, has, offered, ahead))
 
     def answered(stated: dict[Item, Rule], has: dict[tuple[str, int], str], ahead: set[Item]) -> Underlying | None:

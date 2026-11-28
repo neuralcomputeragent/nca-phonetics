@@ -35,6 +35,14 @@ def _sort(sound: str | None) -> str:
     return "none" if sound is None else "edge" if sound == EDGE else "vowel" if "vowel" in _of(sound) else "consonant"
 
 
+def _weak(rule: Rule) -> bool:
+    """Whether a rule has a consonant said its other way just before a vowel, so that the way it is underneath is met
+    only where no vowel follows: a consonant is said in full before a vowel and weakens elsewhere, not the reverse."""
+    return (bool(rule.elsewhere) and bool(rule.there) and rule.there != NEXT and "consonant" in _of(rule.elsewhere) and rule.before is None
+            and rule.after is not None and "vowel" in rule.after and rule.also is None and rule.behind is None and rule.beyond is None
+            and rule.last is None and not rule.under and not rule.joint)
+
+
 def _wordiness(rule: Rule) -> int:
     """How far a rule's classes are from the plainest words (vowel, consonant, the edge of a word)."""
     mine = sum(_rank(wanted)[0] for wanted in (rule.before, rule.after, rule.behind, rule.beyond, rule.last) if wanted is not None)
@@ -78,7 +86,8 @@ def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
         return True
     if not rule.elsewhere and rule.there:  # a sound put in next to its kin: a glide after the vowel of its own gesture
         named, has = (rule.before or frozenset()) | (rule.after or frozenset()), _of(rule.there)
-        return any((has & one and named & other) or (has & other and named & one) for one, other in KIN)
+        shared = has & named & (frozenset(alphabet.PLACES) | {"labial", "coronal", "dorsal"})  # a stop put in at its neighbour's place
+        return bool(shared) or any((has & one and named & other) or (has & other and named & one) for one, other in KIN)
     if ZERO in (rule.elsewhere, rule.there):
         return False
     if rule.last is not None:  # a sound takes after the last of its kind before in what it gains, or loses what that one has
@@ -113,7 +122,9 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
     further sound only where it gives a sound the language has: voiced stops voiceless at the end of a word do not
     make voiceless nasals of the nasals. But a sound that has every class shared by the sounds changed in one place,
     and nowhere stands there unchanged, is changed as the nearest of them is, even where that gives a sound not
-    met: with ``t``, ``s`` and ``z`` said farther back before a front vowel, ``d`` is too. ``deep`` has each
+    met: with ``t``, ``s`` and ``z`` said farther back before a front vowel, ``d`` is too. So is a sound of the
+    plainest class none of which stands there unchanged, where what it gains is borne by a sound of its manner that
+    the words hold: with ``a``, ``o`` and ``u`` long in a place and other long vowels met, ``e`` is long there too. ``deep`` has each
     sound's places among the sounds underneath, which a rule of those is held against."""
     alike: dict[tuple[str, object], list[Rule]] = defaultdict(list)
     beside: dict[str, list[Rule]] = defaultdict(list)
@@ -142,10 +153,24 @@ def _widened(rules: list[Rule], around: dict[str, set[Place]], deep: dict[str, s
             continue
         common = frozenset.intersection(*(_of(rule.elsewhere) for rule in some))
         manners = frozenset({*alphabet.MANNERS, "lateral"})
-        for sound in around:
-            if sound and sound not in have | {rule.elsewhere for rule in out} and common <= _of(sound) and not kept(some[0], sound):
-                near = sorted(some, key=lambda rule: (alphabet.described(rule.elsewhere) & manners != alphabet.described(sound) & manners, apart(rule.elsewhere, sound)))
-                image = next((there for there in (_changed(sound, _steps(rule.there, rule.elsewhere)) for rule in near) if there), None)
-                if image is not None and image != sound:
-                    out.append(replace(some[0], elsewhere=sound, there=image))
+
+        def image(sound: str) -> str | None:
+            """The sound as the nearest of the changed sounds is changed, where that can be made in it."""
+            near = sorted(some, key=lambda rule: (alphabet.described(rule.elsewhere) & manners != alphabet.described(sound) & manners, apart(rule.elsewhere, sound)))
+            return next((there for there in (_changed(sound, _steps(rule.there, rule.elsewhere)) for rule in near) if there), None)
+
+        able = {sound: there for sound in around if sound and sound not in have and (there := image(sound)) not in (None, sound)}
+        plainest = next((term for term in sorted(common, key=lambda term: _rank(frozenset({term})))  # the plainest class none of which stands there unchanged
+                         if not any(kept(some[0], sound) for sound in able if term in _of(sound))), None)
+
+        def borne(sound: str, there: str) -> bool:
+            """Whether what the sound would gain is borne by a sound of its manner that the words hold: long vowels
+            where a vowel would be long, and no voiceless nasal where a nasal would be voiceless."""
+            gained, manner = alphabet.described(there) - alphabet.described(sound), alphabet.described(sound) & manners
+            return any(gained <= alphabet.described(other) and alphabet.described(other) & manners == manner for other in around if other)
+
+        for sound, there in able.items():
+            wide = common <= _of(sound) or (plainest in _of(sound) and borne(sound, there))
+            if sound not in {rule.elsewhere for rule in out} and wide and not kept(some[0], sound):
+                out.append(replace(some[0], elsewhere=sound, there=there))
     return out

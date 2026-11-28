@@ -285,7 +285,17 @@ stated, of every sound; a sound may lose what a later sound has; and a glide put
 gesture has its reason. With these the sixth set gives 8 and the five before it are unchanged. Still missed there:
 two sounds that change places (right by its tests, as a sound dropped and a sound put in), two vowels made one,
 and a suffix's tone, which follows the stem's last tone while the stem's own tones do not follow each other.
-Stress is not tried.
+
+A seventh set, again of twelve new kinds, run once on the module with those statements: 5 of 12, where 6 was
+said, and 7 by its tests. First runs are 6, 10, 5, 6, 8, 3, 5 (43 of 84). Three more general things were added
+after it: of two accounts otherwise alike, a consonant is underneath as it is said before a vowel; a stop put in
+at its neighbour's place has its reason; and a change found in several sounds is carried to a sound of the
+plainest class none of which stands there unchanged, where what it would gain is borne by a sound of its manner
+that the words hold (`e` long where `a`, `o` and `u` are, long vowels being met; no voiceless nasals where stops
+are voiceless). The seven sets then give 12, 12, 11, 11, 12, 8 and 8. Not reached in the seventh: a part said
+twice, a vowel put in that copies the vowel before, a stop dropped between two consonants where the sounds that
+alternate show only "before a consonant", and a nasal before voiced stops at the beginning of a word, which the
+words given also allow to be a nasal dropped after a prefix. Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
 `nca_phonetics.parting` finds where they begin. The cuts sought are those under which the words are listed most
