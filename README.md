@@ -239,18 +239,29 @@ terms ("between two coronal plosive consonants"). Of a sound said three ways one
 followed wherever it holds, and the other's need only be true of the places left. `Underlying.rules` is in that
 order, and of two rules that hold of one sound in one place the earlier is followed.
 
-Three sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
+A sound said in several ways, each the same as the sound after it, is one rule ("/l/ is said as the next sound
+before a coronal sound"), and so reaches neighbours not among the words. A sound may join what it gains because a
+sound of that stands earlier in the word, whatever stands between, which is how a suffix passes over the vowels
+that do not count ("/æ/ is [a] where a nonfront vowel stands earlier in the word"). Close and close-mid vowels
+are tense and near-close and open-mid ones lax, the two sets a language with tongue-root harmony keeps apart. A
+sound that stands only where a rule gives it, at the edge of a part past which the rule looks, has underneath the
+sound the rule makes it from (a stem met only as `leta` after a vowel is `deta` after a nasal, where `l` is what
+`d` is said as after a vowel); within a part it is left as said. A sound that has every class shared by the
+sounds changed in one place is changed as the nearest of them is, even where the outcome is a sound not met.
+
+Four sets of twelve problems were each written whole, with new words of the same parts as tests, and run once.
 The first, on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
 beforehand. The second, of my own devising like the first: 10 of 12, where 9 was said. The third, from the
 repertoire courses draw on: 5 of 12, where 9 was said, and two of the five were right by their tests and not by
-their rules. Run again on the module as it is, the three sets give 12, 12 and 11 (one of the third's problems had
-a word that contradicted its key, set right after its first run). The one still missed, a prefix of two sounds
-said as one before a vowel, is answered by an account that gives every word and test back but has the prefix
-underneath as it is said before a vowel; and a vowel raised before a voiced consonant that is then said voiceless
-is right by its tests through a rule that is an accident of the words given. Not reached: a choice between two
-accounts that both give the words back made by which change is the natural one; a sound wholly like its neighbour
-stated once for neighbours not yet met; kinds of sound some of which a rule passes over. Not tried: tone, stress,
-and words not cut into their parts.
+their rules. The fourth, from the same repertoire, after the module had been taught what the third wanted: 6 of
+12, where 7 was said, the six right by their rules too. Run again on the module as it is, the four sets give 12,
+12, 11 and 11 (one of the third's problems had a word that contradicted its key, set right after its first run).
+The two still missed are each answered by an account that gives every word and test back but is not the key's: a
+prefix of two sounds said as one before a vowel (the prefix underneath as it is said before a vowel, and a vowel
+put in), and a vowel put in before a consonant then said as a vowel (the vowel underneath, and dropped). In both
+the words given do not refute the other account, and what would choose rightly is knowing which change is the
+natural one. A vowel raised before a voiced consonant that is then said voiceless is right by its tests through a
+rule that is an accident of the words given. Not tried: tone, stress, and words not cut into their parts.
 
 ## Writing down
 

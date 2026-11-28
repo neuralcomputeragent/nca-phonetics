@@ -51,7 +51,7 @@ class Rule:
         """Where the phoneme is said the second way, in words."""
         def named(terms: frozenset[str]) -> str:
             kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS)
-                                       | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral"}) \
+                                       | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral", "tense", "lax"}) \
                 else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
             words = " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
             return f"an {words}" if words[0] in "aeiou" else f"a {words}"
@@ -77,7 +77,7 @@ class Rule:
             place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"{named(self.behind)} stands before the sound before")
         if self.last is not None:
             place += (" where " if place else "where ") + (
-                f"a {self.tier} stands {'later' if self.onward else 'earlier'} in the word" if self.last == {self.tier}
+                f"{named(self.last)} stands {'later' if self.onward else 'earlier'} in the word" if self.last == {self.tier}
                 else f"the {self.tier} {'after' if self.onward else 'before'} is {named(self.last)}")
         place = place if self.also is None else f"{place}, or {self.also.place()}"
         return f"{place}, by the sounds underneath" if self.under else place
@@ -107,7 +107,8 @@ class Rule:
 @lru_cache(maxsize=None)
 def _of(sound: str) -> frozenset[str]:
     """What is said of a neighbour, its broader classes among it. Height and backness are also said coarsely, a vowel
-    that is not nasalized is oral, and a consonant with no second place is plain. The
+    that is not nasalized is oral, a close or close-mid vowel is tense and a near-close or open-mid one lax (the two
+    sets a language with tongue-root harmony keeps apart), and a consonant with no second place is plain. The
     chart's open front unrounded vowel is the letter most languages use for their one open vowel, which is rarely
     front, so it is counted as neither front nor back."""
     if sound == EDGE:
@@ -122,6 +123,7 @@ def _of(sound: str) -> frozenset[str]:
                   *(["front"] if front else ["nonfront"]), *(["back"] if back else ["nonback"])}
         if "nasalized" not in terms:
             coarse.add("oral")
+        coarse |= {"tense"} if terms & {"close", "close-mid"} else {"lax"} if terms & {"near-close", "open-mid"} else set()
     elif not terms & {"palatalized", "velarized", "labialized", "pharyngealized", "velarized or pharyngealized"}:
         coarse.add("plain")  # a consonant with no second place of its own
     voiced = frozenset({"voiced"}) if "sonorant" in alphabet.broader(terms) else frozenset()
@@ -130,7 +132,7 @@ def _of(sound: str) -> frozenset[str]:
 
 _SCALED = (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS) | frozenset(alphabet.VOICINGS)
            | frozenset(alphabet.MANNERS) | frozenset(alphabet.PLACES) | {"lateral"})
-_COARSE = frozenset({"high", "nonhigh", "low", "nonlow", "nonfront", "nonback", "oral", "plain"})
+_COARSE = frozenset({"high", "nonhigh", "low", "nonlow", "nonfront", "nonback", "oral", "plain", "tense", "lax"})
 
 
 def apart(first: str, second: str) -> float:

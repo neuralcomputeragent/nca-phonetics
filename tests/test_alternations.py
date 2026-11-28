@@ -141,7 +141,7 @@ def test_a_sound_joins_a_kind_one_of_which_stands_earlier_and_that_rule_comes_fi
     found = alternations.underlying(words("kud-idi=bite-did kun-ini=plant-did sos-ele=search-did non-ene=pick-did suk-idi=wash-did tum-ini=send-did "
                                           "bud-idi=hit-did nik-ini=grind-did lob-a=fish-now meŋɡ-a=hate-now kud-a=bite-now kun-a=plant-now"))
     assert found is not None
-    assert [alternations.worded(rule) for rule in found.rules][0] == "/l/ is [n] where a nasal stands earlier in the word"
+    assert [alternations.worded(rule) for rule in found.rules][0] == "/l/ is [n] where a nasal consonant stands earlier in the word"
     assert "/l/ is [d] before a close vowel" in map(alternations.worded, found.rules)
     assert found.said(["fish", "did"]) == "l o b e l e" and found.said(["hate", "did"]) == "m e ŋ ɡ e n e"
 
@@ -152,6 +152,49 @@ def test_a_sound_is_put_in_between_two_sounds_of_one_class_of_two_terms() -> Non
     assert found is not None and parts(found, "to") == ["at"]
     assert "[i] is put in between two coronal plosive consonants" in map(alternations.worded, found.rules)
     assert [found.said(["to", stem]).replace(" ", "") for stem in ("work", "scold", "let")] == ["atidirbti", "adbarti", "atleisti"]
+
+
+def test_a_sound_said_each_time_as_the_sound_after_it_is_one_rule() -> None:
+    found = alternations.underlying(words("al-qamar=the-moon al-baːb=the-door al-kitaːb=the-book al-walad=the-boy al-fiːl=the-elephant aʃ-ʃams=the-sun "
+                                          "ad-daːr=the-house as-sana=the-year an-nuːr=the-light at-tiːn=the-fig zajt=oil raʒul=man madrasa=school"))
+    assert found is not None and parts(found, "the") == ["al"]
+    assert [alternations.worded(rule) for rule in found.rules] == ["/l/ is said as the next sound before a coronal sound"]
+    assert [found.said(["the", noun]).replace(" ", "") for noun in ("oil", "man", "school")] == ["azzajt", "arraʒul", "almadrasa"]
+
+
+def test_a_sound_joins_what_it_gains_from_a_sound_earlier_whatever_stands_between() -> None:
+    found = alternations.underlying(words("talo-ssa=house-in kylæ-ssæ=village-in pøytæ-ssæ=table-in katu-ssa=street-in tuoli-ssa=chair-in "
+                                          "metsæ-ssæ=forest-in koti-ssa=home-in tie-ssæ=road-in kivi-ssæ=stone-in talo-lla=house-on "
+                                          "kylæ-llæ=village-on lasi=glass jærvi=lake"))
+    assert found is not None
+    assert [alternations.worded(rule) for rule in found.rules] == ["/æ/ is [a] where a nonfront vowel stands earlier in the word"]
+    assert [found.said(names.split("-")).replace(" ", "") for names in ("glass-in", "lake-in", "chair-on", "road-on")] \
+        == ["lasissa", "jærvissæ", "tuolilla", "tiellæ"]
+
+
+def test_the_two_sets_of_vowels_by_tongue_root_are_classes() -> None:
+    found = alternations.underlying(words("o-di=he-eat o-tu=he-pull o-se=he-say o-ko=he-fight ɔ-bɪ=he-ask ɔ-tʊ=he-throw ɔ-wɔ=he-pierce ɔ-kɛ=he-go "
+                                          "e-di=it-eat ɛ-bɪ=it-ask e-ko=it-fight ɛ-wɔ=it-pierce fi=leave sʊ=cry"))
+    assert found is not None
+    assert all(rule.last in ({"tense"}, {"lax"}) and rule.onward for rule in found.rules)
+    assert [found.said(names.split("-")).replace(" ", "") for names in ("he-leave", "he-cry", "it-say", "it-go")] == ["ofi", "ɔsʊ", "ese", "ɛkɛ"]
+
+
+def test_a_sound_only_where_a_rule_gives_it_is_the_rules_sound_underneath_at_an_edge_and_not_within_a_part() -> None:
+    found = alternations.underlying(words("n-daba=I-see ku-laba=to-see n-dima=I-dig ku-lima=to-dig m-bala=I-count ku-bala=to-count n-tema=I-cut "
+                                          "ku-tema=to-cut ŋ-kola=I-do ku-kola=to-do n-sika=I-pull ku-sika=to-pull m-pa=I-give ku-pa=to-give "
+                                          "ku-leta=to-bring ku-ɡula=to-buy ku-buza=to-ask"))
+    assert found is not None and "/d/ is [l] after a vowel" in map(alternations.worded, found.rules)
+    assert parts(found, "bring", "do") == ["deta", "kola"]
+    assert [found.said(["I", verb]).replace(" ", "") for verb in ("bring", "buy", "ask")] == ["ndeta", "ŋɡula", "mbuza"]
+
+
+def test_a_sound_of_every_class_the_changed_sounds_share_is_changed_as_the_nearest_of_them() -> None:
+    found = alternations.underlying(words("kot-a=bite-now kot͡ʃ-i=bite-did mas-a=wash-now maʃ-i=wash-did loz-a=throw-now loʒ-i=throw-did tub-a=hit-now "
+                                          "tub-i=hit-did nik-a=grind-now nik-i=grind-did sum-a=buy-now sum-i=buy-did pat-a=shut-now pat͡ʃ-i=shut-did "
+                                          "ked-a=cut-now bis-a=turn-now vut-a=return-now"))
+    assert found is not None and "/d/ is [d͡ʒ] before a front vowel" in map(alternations.worded, found.rules)
+    assert [found.said([verb, "did"]).replace(" ", "") for verb in ("turn", "return", "cut", "hit")] == ["biʃi", "vut͡ʃi", "ked͡ʒi", "tubi"]
 
 
 def test_of_two_rules_that_hold_the_earlier_is_followed() -> None:
