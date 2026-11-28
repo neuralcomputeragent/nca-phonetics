@@ -86,6 +86,8 @@ MARKS: dict[str, tuple[str, tuple[str, ...]]] = {
     # Signs phoneticians use beside the chart: the Association's extensions and two older alternatives.
     "ˀ": ("glottalized", ()), "˭": ("unaspirated", ()), "\u0331": ("retracted", ()), "ˁ": ("pharyngealized", ()),
     "\u0348": ("strong", ()), "\u0349": ("weak", ()), "ᶣ": ("labial-palatalized", ()),
+    # Two signs as the PHOIBLE database uses them (phoible.org/conventions), which is not the extensions' use.
+    "\u0353": ("frictionalized", ()), "\u0347": ("non-sibilant", ()),
 }
 PRENASAL = {"ᵐ": "prenasalized", "ⁿ": "prenasalized", "ᵑ": "prenasalized"}
 TIES = ("\u0361", "\u035c")
@@ -108,7 +110,7 @@ _JOINED = {("bilabial", "velar"): "labial-velar", ("bilabial", "palatal"): "labi
            ("bilabial", "uvular"): "labial-uvular", ("alveolar", "velar"): "alveolar-velar", ("postalveolar", "velar"): "postalveolar-velar"}
 ORDER = tuple(dict.fromkeys((
     "long", "half-long", "extra-short", "syllabic", "non-syllabic", "prenasalized", "nasalized", "rhotic", "breathy", "creaky",
-    "strong", "weak", *VOICINGS, "preaspirated", "aspirated", "unaspirated", "breathy aspirated", "glottalized", "labialized", "palatalized",
+    "strong", "weak", "frictionalized", "non-sibilant", *VOICINGS, "preaspirated", "aspirated", "unaspirated", "breathy aspirated", "glottalized", "labialized", "palatalized",
     "labial-palatalized", "velarized", "pharyngealized",
     "velarized or pharyngealized", "apical", "laminal", "advanced", "retracted", "centralized", "mid-centralized", "raised",
     "lowered", "more rounded", "less rounded", "advanced tongue root", "retracted tongue root", *HEIGHTS, *BACKNESSES,
@@ -320,7 +322,7 @@ def broader(terms: frozenset[str]) -> frozenset[str]:
     out = {"consonant"}
     out.add("obstruent" if terms & {"plosive", "fricative", "affricate", "implosive", "click"} else "sonorant")
     if terms & {"fricative", "affricate"} and terms & {"alveolar", "postalveolar", "retroflex", "alveolo-palatal"} and "lateral" not in terms \
-            and "velar" not in terms:
+            and "velar" not in terms and "non-sibilant" not in terms:
         out.add("sibilant")
     if terms & {"bilabial", "labiodental", "linguolabial", "labial-velar", "labial-palatal"}:
         out.add("labial")

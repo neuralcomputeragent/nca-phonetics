@@ -63,6 +63,8 @@ def test_letters_of_other_traditions_are_read() -> None:
     assert segments.read("ȵ") == (alphabet.said("voiced palatalized retracted alveolar nasal"),)
     assert alphabet.described("ʆ") == alphabet.described("ʃʲ")
     assert "labial-palatalized" in alphabet.described("tᶣ")
+    assert "frictionalized" in segments.read("kǀ͓")[0] and "frictionalized" in alphabet.described("ɯ͓")
+    assert "sibilant" in alphabet.broader(alphabet.described("z")) and "sibilant" not in alphabet.broader(alphabet.described("z͇"))
 
 
 @pytest.mark.parametrize("text", ["st", "at", "xk", "a˥", "R"])

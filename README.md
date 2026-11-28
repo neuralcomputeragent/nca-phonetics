@@ -99,11 +99,11 @@ one, `kǃx` a click whose back closure is let go as a fricative. Of two readings
 plans from `mb` to "prenasalized voiced bilabial plosive". Held against the 3,123 segments of
 PHOIBLE 2.0.1 (Moran and McCloy 2019; 3,020 inventories), the alphabet alone read 47.9% of the distinct segments and
 86.5% of the entries, where 85 and 97 had been said beforehand; with this module it read 87.6% and 99.3% on its first
-run, and with releases and the clicks' second letters, 96 having been said, it reads 96.3% and 99.8%. What it says
-agrees with PHOIBLE's own features in 98.7% of 13,829 answers to seven questions (vowel or consonant, air through
-the nose, affricate, lateral, long, voiced, lips); the question it agrees least on is the affricate (95.5%), where
-PHOIBLE's feature also marks a nasal before a fricative and a click let go as one. Not read: capitals for a sound
-left partly untold, two signs whose use there is not the Association's (`͓`, `͇`), and a fricative before a plosive.
+run, 96.3% and 99.8% with releases and the clicks' second letters (96 said), and 98.2% and 99.9% with the two
+signs PHOIBLE uses in its own way, looked up in its conventions and not guessed: an x below for a frictionalized
+sound and an equals sign below for a non-sibilant one (98.2 said). What it says agrees with PHOIBLE's own features
+in 98.5% of 14,184 answers to seven questions (vowel or consonant, air through the nose, affricate, lateral, long,
+voiced, lips). Not read: capitals for a sound left partly untold, and two sounds that are not one (`st`, `xk`).
 An affricate whose two letters are made at
 different places (`pʃ`) is read at the fricative's place, which loses the lips.
 
