@@ -113,7 +113,7 @@ ORDER = tuple(dict.fromkeys((
     "velarized or pharyngealized", "apical", "laminal", "advanced", "retracted", "centralized", "mid-centralized", "raised",
     "lowered", "more rounded", "less rounded", "advanced tongue root", "retracted tongue root", *HEIGHTS, *BACKNESSES,
     *ROUNDINGS, *PLACES, *_JOINED.values(), "ejective", "lateral", *MANNERS)))
-AFTER = ("nasal release", "lateral release", "no audible release", "extra-high tone", "high tone", "mid tone", "low tone",
+AFTER = ("nasal release", "lateral release", "rhotic release", "fricated release", "affricated release", "no audible release", "extra-high tone", "high tone", "mid tone", "low tone",
          "extra-low tone", "rising tone", "falling tone", "high-rising tone", "low-rising tone", "rising-falling tone")
 TERMS = frozenset(ORDER) | frozenset(AFTER)
 

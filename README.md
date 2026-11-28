@@ -93,14 +93,17 @@ written as one unit), and 0.11% use signs outside the alphabet (a dot below, a r
 letters with no tie bar, and listed as one segment they are one sound, of a kind that follows from the letters:
 `mb` a prenasalized plosive, `ts` an affricate, `kp` one plosive at two places, `kɦ` a plosive let go with breathy
 voice, `ŋǀ` a click with air through the nose, `ʰk` and `ˀm` sounds that begin with breath or a closed glottis,
-`ai` a glide between two qualities. Of two readings a description does not tell apart (`n̪|n`) it keeps what both
-say. `read` gives the terms and `said` the wording. Held against the 3,123 segments of PHOIBLE 2.0.1 (Moran and
-McCloy 2019; 3,020 inventories), the alphabet alone read 47.9% of the distinct segments and 86.5% of the entries, where
-85 and 97 had been said beforehand; with this module it read 87.6% and 99.3% on its first run and reads 90.0% and
-99.5% now, and what it says agrees with PHOIBLE's
-own features in 99.0% of 12,520 answers to seven questions (vowel or consonant, air through the nose, affricate,
-lateral, long, voiced, lips). Not read: capitals for a sound left partly untold, two signs whose use there is not the
-Association's, a plosive before a trill, and clicks let go as fricatives. An affricate whose two letters are made at
+`ai` a glide between two qualities, `tr` a plosive with a rhotic release, `tl` and `pm` with a lateral and a nasal
+one, `kǃx` a click whose back closure is let go as a fricative. Of two readings a description does not tell apart
+(`n̪|n`) it keeps what both say. `read` gives the terms and `said` the wording. Held against the 3,123 segments of
+PHOIBLE 2.0.1 (Moran and McCloy 2019; 3,020 inventories), the alphabet alone read 47.9% of the distinct segments and
+86.5% of the entries, where 85 and 97 had been said beforehand; with this module it read 87.6% and 99.3% on its first
+run, and with releases and the clicks' second letters, 96 having been said, it reads 96.3% and 99.8%. What it says
+agrees with PHOIBLE's own features in 98.7% of 13,829 answers to seven questions (vowel or consonant, air through
+the nose, affricate, lateral, long, voiced, lips); the question it agrees least on is the affricate (95.5%), where
+PHOIBLE's feature also marks a nasal before a fricative and a click let go as one. Not read: capitals for a sound
+left partly untold, two signs whose use there is not the Association's (`͓`, `͇`), and a fricative before a plosive.
+An affricate whose two letters are made at
 different places (`pʃ`) is read at the fricative's place, which loses the lips.
 
 ## Analysis

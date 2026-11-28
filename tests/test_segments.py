@@ -24,6 +24,17 @@ from nca_phonetics import alphabet, segments
     ("k͈", "strong voiceless velar plosive"),
     ("p", "voiceless bilabial plosive"),
     ("kɦ", "voiceless breathy aspirated velar plosive"),
+    ("tr", "voiceless alveolar plosive, with rhotic release"),
+    ("ndɾ", "prenasalized voiced alveolar plosive, with rhotic release"),
+    ("tl", "voiceless alveolar plosive, with lateral release"),
+    ("pm", "voiceless bilabial plosive, with nasal release"),
+    ("kǃx", "voiceless alveolar click, with fricated release"),
+    ("ɡǀkxʼ", "voiced dental ejective click, with affricated release"),
+    ("kǂʔ", "voiceless glottalized palatoalveolar click"),
+    ("k‼ʰ", "voiceless aspirated retroflex click"),
+    ("ᶑ", "voiced retroflex implosive"),
+    ("ʱm", "breathy voiced bilabial nasal"),
+    ("lʔ", "voiced glottalized alveolar lateral approximant"),
     ("tːs", "long voiceless alveolar affricate"),
 ])
 def test_letters_listed_as_one_segment_are_the_sound_their_kinds_make(text: str, words: str) -> None:
@@ -48,7 +59,7 @@ def test_letters_of_other_traditions_are_read() -> None:
     assert "labial-palatalized" in alphabet.described("tᶣ")
 
 
-@pytest.mark.parametrize("text", ["tr", "at", "xk", "a˥", "R"])
+@pytest.mark.parametrize("text", ["st", "at", "xk", "a˥", "R"])
 def test_what_is_not_one_segment_is_refused(text: str) -> None:
     with pytest.raises(alphabet.Unknown):
         segments.read(text)
