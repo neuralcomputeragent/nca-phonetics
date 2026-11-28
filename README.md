@@ -443,6 +443,24 @@ for every hundred sounds of a transcript:
 A request takes 0.07 to 0.10 s. Spanish had 637 texts and is hardly helped by them; the others had 4,700 to
 16,300.
 
+### The larger reader
+
+The reader in the distribution is the largest that fits the format's limit for a file there. A reader fitted on more
+speech (four recurrent layers 384 wide, 58,000 updates; 25.6 MB) is named in `writing.READER` by its SHA-256 and read
+from the agent's files (`nca.agents.blob`) where the agent holds it; where it does not, the reader in the
+distribution answers, so nothing else changes. On speaker group 19, mp3 through the kernel, in errors for every
+hundred sounds, 16.5 having been said beforehand for the mean with texts:
+
+| | be | ca | de | en | fr | mean |
+|---|---|---|---|---|---|---|
+| reader in the distribution, the language's symbols | 20.3 | 16.3 | 31.7 | 35.7 | 25.8 | 26.0 |
+| larger reader, the language's symbols | 12.6 | 11.0 | 21.0 | 25.7 | 17.7 | 17.6 |
+| reader in the distribution, the language's texts | 20.2 | 11.1 | 29.3 | 30.2 | 22.2 | 22.6 |
+| larger reader, the language's texts | 9.5 | 7.9 | 16.1 | 21.8 | 15.6 | 14.2 |
+
+A request takes 0.05 s. The group's speakers were in no fitting; the group has been measured on before, so this is a
+comparison and not a first look.
+
 ## The listener
 
 Two listeners hear forty log-mel bands every 10 ms (25 ms window), normalised over the stretch given, and `listen`

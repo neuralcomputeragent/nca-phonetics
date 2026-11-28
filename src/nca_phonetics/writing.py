@@ -17,6 +17,7 @@ import math
 from collections.abc import Iterable, Sequence
 from functools import lru_cache
 from importlib.resources import as_file, files
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -35,11 +36,25 @@ KEPT = 16
 """So many writings are carried from one step of the search to the next."""
 
 
+READER = "sha256:551d877073b69476ba4ee8ce957daab125fab9296a8f3974ac85f9552a1b3c5e"
+"""A reader too large for the distribution, fitted on more speech: read where the agent holds it."""
+
+
+def _larger() -> Path | None:
+    """The larger reader among the agent's files, or nothing where the agent has no such file."""
+    try:
+        from nca import agents
+
+        return agents.blob(READER.removeprefix("sha256:"))
+    except (ImportError, AttributeError, LookupError):
+        return None
+
+
 @lru_cache
 def _reader() -> tuple[dict[str, np.ndarray], tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """The reader's arrays, the terms it scores in order, the symbols it was fitted to write as the fitting speech
     names them, and each of those as the alphabet writes it."""
-    with as_file(files(__package__).joinpath("reader.npz")) as path, np.load(path) as kept:
+    with as_file(files(__package__).joinpath("reader.npz")) as packaged, np.load(_larger() or packaged) as kept:
         arrays = {name: kept[name].astype(np.float32) for name in kept.files if name not in ("terms", "symbols", "shown")}
         return arrays, *(tuple(str(item) for item in kept[name]) for name in ("terms", "symbols", "shown"))
 
