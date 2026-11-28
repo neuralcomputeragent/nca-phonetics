@@ -406,6 +406,21 @@ same scoring. Those missed are mostly a stem whose last sound is
 dropped or changed in the bare word (`pla`, `plana`), where the short stem and a longer suffix list as briefly,
 and three problems where no cutting within reach has an account.
 
+### A cause that a later rule hides
+
+Polish says `ʒwup` "crib" and `ʒwob-i` "cribs": the vowel is raised before a voiced consonant that is itself said
+voiceless at the end of the word, so nothing said aloud shows why. A search that weighs rules by what is said beside
+them answers with two rules that undo each other (`u` to `o` in some places, `o` to `u` in others). `hidden.mended`
+takes such an account, and only where one of the two sounds stands next to a sound that another rule alters: each
+part gets the sound it has before another part, and one rule is stated among the sounds underneath, by a class of
+the neighbour with the end of the word beyond it where one class alone does not serve. For the class it needs,
+a consonant with no air through the nose is called *nonnasal*, a coarse term used last. The answer for Polish is
+then "/o/ is [u] before a nonnasal voiced consonant where the sound after ends the word, by the sounds underneath",
+with the six devoicings after it, and `vus`, `sul` for the two words it was not shown. This had been said
+beforehand, with the other eleven sets unchanged (they are, under two hash seeds); set twelve stands at 7 of 8.
+Hungarian, where a stop is voiced before a voiced one and voiceless before a voiceless one, has two such rules that
+are both true and is left as it is: there no neighbour is altered. Catalan is still unsolved.
+
 ## Writing down
 
 `writing.written(waveform)` gives the sounds heard in a stretch of speech, in order, each as a symbol of the alphabet.

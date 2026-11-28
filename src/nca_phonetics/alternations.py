@@ -38,6 +38,7 @@ the sound and the neighbour it names belong to different parts (a stop said fart
 and not before its own stem's).
 
 The answer is checked: every word, said from the underlying forms of its parts by the rules, comes back as given.
+An account in which two rules undo each other is mended where that can be done (``hidden.mended``).
 """
 from __future__ import annotations
 
@@ -46,7 +47,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import islice, permutations, product
 
-from . import alphabet, parting
+from . import alphabet, hidden, parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
 from .weighing import AGAIN, CLUSTERS, NEXT, ZERO, Place, _changed, _cluster, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
@@ -214,7 +215,7 @@ def underlying(words: Sequence[tuple[str, str]], known: Lessons | None = None) -
                     best = cost, replace(found[1], cut=tuple(form for form, _ in cutting))
         return None if best is None else best[1]
     found = _account(words, known)
-    return None if found is None else found[1]
+    return None if found is None else hidden.mended(found[1], cut(words), _beside)
 
 
 def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY) -> tuple[int, Underlying] | None:

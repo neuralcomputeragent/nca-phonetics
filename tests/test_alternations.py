@@ -376,3 +376,14 @@ def test_changes_that_differ_by_a_near_move_of_place_are_alike() -> None:
                                           "kam-i=bud-my puk=stem puɡ-i=stem-my miɡ=bark miɣ-i=bark-my dop=moss tad=fern"))
     assert found is not None and parts(found, "root", "vine", "seed") == ["sap", "leb", "nud"]  # a chain: each stop one step on
     assert found.said(["moss", "my"]) == "d o b i" and found.said(["fern", "my"]) == "t a ð i"
+
+
+def test_a_cause_hidden_by_a_later_rule_is_read_underneath() -> None:
+    found = alternations.underlying(words(
+        "klup=club klub-i=club-s trup=corpse trup-i=corpse-s dom=house dom-i=house-s snop=sheaf snop-i=sheaf-s ʒwup=crib ʒwob-i=crib-s "
+        "trut=labor trud-i=labor-s kot=cat kot-i=cat-s lut=ice lod-i=ice-s nos=nose nos-i=nose-s ruk=horn roɡ-i=horn-s wuk=bow wuk-i=bow-s "
+        "sok=juice sok-i=juice-s d͡zvon=bell d͡zvon-i=bell-s bur=forest bor-i=forest-s ʒur=soup ʒur-i=soup-s voz-i=cart-s sol-i=salt-s"))
+    assert found is not None and parts(found, "crib", "ice", "forest", "club", "bow") == ["ʒwob", "lod", "bor", "klub", "wuk"]
+    assert alternations.worded(found.rules[0]) == ("/o/ is [u] before a nonnasal voiced consonant where the sound after ends the word, "
+                                                    "by the sounds underneath")
+    assert [found.said([stem]).replace(" ", "") for stem in ("cart", "salt")] == ["vus", "sul"]

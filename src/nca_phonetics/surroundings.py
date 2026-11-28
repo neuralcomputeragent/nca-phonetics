@@ -66,7 +66,7 @@ class Rule:
         def named(terms: frozenset[str]) -> str:
             kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS)
                                        | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral", "tense", "lax"}) \
-                else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
+                else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain", "nonnasal"}) else "sound"
             if terms == {SAME}:
                 return "the same sound"
             words = " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
@@ -145,15 +145,18 @@ def _of(sound: str) -> frozenset[str]:
         if "nasalized" not in terms:
             coarse.add("oral")
         coarse |= {"tense"} if terms & {"close", "close-mid"} else {"lax"} if terms & {"near-close", "open-mid"} else set()
-    elif not terms & {"palatalized", "velarized", "labialized", "pharyngealized", "velarized or pharyngealized"}:
-        coarse.add("plain")  # a consonant with no second place of its own
+    else:
+        if not terms & {"palatalized", "velarized", "labialized", "pharyngealized", "velarized or pharyngealized"}:
+            coarse.add("plain")  # a consonant with no second place of its own
+        if not terms & {"nasal", "prenasalized", "nasalized"}:
+            coarse.add("nonnasal")  # no air through the nose: the voiced consonants that are no nasals are a class
     voiced = frozenset({"voiced"}) if "sonorant" in alphabet.broader(terms) else frozenset()
     return terms | alphabet.broader(terms) | coarse | voiced
 
 
 _SCALED = (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS) | frozenset(alphabet.VOICINGS)
            | frozenset(alphabet.MANNERS) | frozenset(alphabet.PLACES) | {"lateral"})
-_COARSE = frozenset({"high", "nonhigh", "low", "nonlow", "nonfront", "nonback", "oral", "plain", "tense", "lax"})
+_COARSE = frozenset({"high", "nonhigh", "low", "nonlow", "nonfront", "nonback", "oral", "plain", "tense", "lax", "nonnasal"})
 
 
 def apart(first: str, second: str) -> float:
@@ -189,7 +192,7 @@ def heard(word: str) -> tuple[str, ...]:
 def _rank(terms: frozenset[str]) -> tuple[int, list[str]]:
     """Classes are stated by the plainest words that fit: vowel, consonant and the edge first, then the broader
     classes, then the chart's own terms, and the coarse ones last."""
-    return (sum(0 if term in ("edge", "vowel", "consonant") else 1 if term in alphabet.CLASSES else 3 if term in _COARSE else 2
+    return (sum(0 if term in ("edge", "vowel", "consonant") else 1 if term in alphabet.CLASSES else 4 if term == "nonnasal" else 3 if term in _COARSE else 2
                 for term in terms), sorted(terms))
 
 

@@ -1,7 +1,7 @@
 {
   "elisa-package": 1,
   "name": "nca-phonetics",
-  "version": "0.43.0",
+  "version": "0.44.0",
   "summary": "A listener for speech sounds that keeps a phone alike across speakers, with the phonetic alphabet and a first course's analyses.",
   "code": {
     "git": "https://github.com/neuralcomputeragent/nca-phonetics",
