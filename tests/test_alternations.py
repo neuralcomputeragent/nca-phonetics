@@ -369,3 +369,10 @@ def test_changes_alike_are_stated_each_by_its_own_sound_underneath() -> None:
                                           "tip-e=bee-her lodu=ant rike=owl"))
     assert found is not None and parts(found, "his", "her", "dog") == ["u", "e", "moku"]  # two like vowels are one long vowel
     assert found.said(["ant", "his"]) == "l o d uː" and found.said(["owl", "her"]) == "r i k eː" and found.said(["owl", "his"]) == "r i k e u"
+
+
+def test_changes_that_differ_by_a_near_move_of_place_are_alike() -> None:
+    found = alternations.underlying(words("sap=root sab-i=root-my leb=vine leβ-i=vine-my rot=leaf rod-i=leaf-my nud=seed nuð-i=seed-my kam=bud "
+                                          "kam-i=bud-my puk=stem puɡ-i=stem-my miɡ=bark miɣ-i=bark-my dop=moss tad=fern"))
+    assert found is not None and parts(found, "root", "vine", "seed") == ["sap", "leb", "nud"]  # a chain: each stop one step on
+    assert found.said(["moss", "my"]) == "d o b i" and found.said(["fern", "my"]) == "t a ð i"

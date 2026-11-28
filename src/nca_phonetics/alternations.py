@@ -46,13 +46,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import islice, permutations, product
 
-from . import parting
+from . import alphabet, parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
 from .weighing import AGAIN, CLUSTERS, NEXT, ZERO, Place, _changed, _cluster, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
 
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
+_PLACES, _PARTS = frozenset(alphabet.PLACES), frozenset({"labial", "coronal", "dorsal", "laryngeal"})
 
 MANY = 4096
 """So many choices of what the alternating sounds are underneath are weighed."""
@@ -390,7 +391,11 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
         if rule.there in (NEXT, AGAIN):
             return "next" if rule.there == NEXT else "again"
         if (first, second) not in change_of:
-            change_of[(first, second)] = "dropped" if not second else ("put in", second) if not first else _steps(second, first)
+            steps = _steps(second, first) if first and second else frozenset()
+            if len(steps) > 1:  # with another step, a move of place within one part of the mouth is no change of its own (d let through as a dental)
+                steps = frozenset((lost, gained) for lost, gained in steps if not (
+                    lost and gained and lost <= _PLACES and alphabet.broader(lost) & _PARTS == alphabet.broader(gained) & _PARTS))
+            change_of[(first, second)] = "dropped" if not second else ("put in", second) if not first else steps
         return change_of[(first, second)]
 
     Account = tuple[tuple[int, ...], dict[Item, Rule], dict[tuple[str, int], str], dict[Item, list[Rule]], set[Item]]

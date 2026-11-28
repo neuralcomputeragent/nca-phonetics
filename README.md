@@ -332,6 +332,13 @@ stated as the vowel before said again, which gives the vowel for stems whose vow
 seventh set then gives 10. Changes alike that no one place of what is said states are also offered one place
 each by its own sound underneath (a vowel long after the same vowel, which is then dropped: two like vowels made
 one), and the eighth set gives 10.
+
+An eleventh set, of harder kinds (two rules that meet, chains, a place that is not one class), eight problems run
+once on 0.36.1: 4 of 8, where 3 was said; first runs over eleven sets are 74 of 128. Two rules in order came out
+where each has its own place. One thing followed: changes that differ only by a move of place within one part of
+the mouth (`d` let through as a dental beside `b` and `ɡ` let through where they are) are alike, so a chain in
+which voiceless stops are voiced between vowels while voiced ones are let through there is stated with stops
+underneath. Not reached there: a chain of vowels at the end of a word, and a place that takes four unlike sounds.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and
