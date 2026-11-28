@@ -26,7 +26,8 @@ from itertools import combinations, permutations
 from math import comb, prod
 
 from . import alphabet
-from .reasons import KIN, Lesson, Lessons, Solved, Step, _steps, book, lessons, natural, natural_wider, stated_by_reason, taught
+from .reasons import (KIN, Lesson, Lessons, Solved, Step, _steps, book, lessons, natural, natural_wider, stated_by_reason, taught,
+                      written_as_confined)
 from .surroundings import EDGE, MOST, NEAR, Rule, Shape, Wide, _of, _rules, _wider, apart, heard
 
 __all__ = ["EDGE", "KIN", "LEAST", "LONGER", "MOST", "NEAR", "PLAIN", "REASONED", "SURE", "Analysis", "Lesson", "Lessons", "Rule", "Shape",
@@ -345,6 +346,18 @@ def analysed(words: Sequence[str], asked: Sequence[Collection[str]] | None = Non
                 stated.update(again)
                 members[first] = members.pop(root)
                 break
+    for root in [root for root in members if len(members[root]) == 2]:
+        # Each of the two sounds keeps to a place that can be stated: the surroundings do not say which is the phoneme.
+        (there,) = members[root] - {root}
+        rule = stated.get(there)
+        back = next(_rules(around[root], around[there]), None)
+        if rule is None or back is None or rule.also is not None or rule.behind is not None or rule.beyond is not None:
+            continue
+        turned = Rule(there, root, *back[0])
+        if written_as_confined(rule, turned, around[there]):
+            del stated[there]
+            stated[root] = turned
+            members[there] = members.pop(root)
     rules = list(stated.values())
     phonemes = tuple((root, *sorted(members[root] - {root})) for root in sorted(members))
     return Analysis(tuple(sounds), contrasts, tuple(rules), phonemes)

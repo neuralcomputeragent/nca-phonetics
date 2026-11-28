@@ -146,6 +146,16 @@ after`). It is tried once nothing plainer is left, and asked for the odds of a r
 Of two rules that fit the words as well, the one stated by what the sound gains, or its kin, is taken: velars are
 labialized `before a rounded vowel`, not before a back one, where every rounded vowel met is back.
 
+Which of two sounds a phoneme is written with follows from the surroundings where only one of them keeps to a place
+that can be stated. Where each does (`p̚` at the end of a word, `p` before a vowel) the surroundings do not decide,
+and the phoneme is written as a course writes it: with the sound that has fewer marks, the mark being what the sound
+gains in its place; of two written as plainly, with the one said before a vowel, where a consonant is said in full,
+unless it differs from the other only by what vowels are (a stop voiced before a vowel has taken the vowel's
+voice). Against a key of the phonemes a course writes for 116 problems, that is 191 of 200 phonemes with the sounds
+named and 161 of 166 with none named (179 and 150 before it), and 13 of 14 on a set written afterwards and run
+once. Not reached: a sound whose place is "before a consonant or at the end of a word" (dark `l`), and voicing lost
+at the end of a word, which is stated as voicing gained before a voiced sound.
+
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
 rule and no other every time. The book's 47 problems are lists of 11 to 44 words. With the sounds named all 47 are
 solved, also when a problem's own key is held out of the lessons. With no sound named 40 are solved, 31 of them from
@@ -158,8 +168,8 @@ first is solved, since each of its two places has a reason, and the second is no
 
 The figures that count are those of a set while still unseen, each of twelve or thirteen problems written whole and
 run once. With no sound named: 3, 7, 4 and 4 for the four sets that became the book, each run before the mending
-that followed it; then 8, 5, 6, 6, 8, 4 and 11 of 12 on seven later sets. With the sounds named: 45 of the first 49,
-then 12, 11, 12, 11, 12, 12 and 12 of 12; the two misses were a slip in a key and a rule over syllables, which a wider
+that followed it; then 8, 5, 6, 6, 8, 4, 11 and 7 of 12 on eight later sets. With the sounds named: 45 of the first 49,
+then 12, 11, 12, 11, 12, 12, 12 and 12 of 12; the two misses were a slip in a key and a rule over syllables, which a wider
 rule now states. The count with no sound named follows what a set happens to ask: the set of 4 was written to need
 rules beyond the neighbours, the set of 11 is mostly sounds taking after their neighbours, and the package before
 that day's changes scores 10 on it. Until the sixth set the particular reasons were a table written by hand. Set beside it on two unseen

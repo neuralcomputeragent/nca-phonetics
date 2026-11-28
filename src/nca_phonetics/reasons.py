@@ -36,12 +36,13 @@ def _akin(sound: str) -> frozenset[str]:
     return terms.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if terms & mine))
 
 
-def _general(rule: Rule, mine: set[tuple[str, str]]) -> bool:
+def _general(rule: Rule, mine: set[tuple[str, str]], placed: bool = True) -> bool:
     """A reason by the rules that hold whatever the change: every step of it is what is said of the neighbours
     there or of their kin (a velar before a velar, a voiced sound after a voiced one, a palatal before a front
     vowel), a stop or a trill is let through after sounds that let the air through, a sound gains what sounds gain
     for standing first or last in a word, a sonorant is syllabic with no vowel beside it, and of two liquids, or two
-    sounds that differ by a mark, one is the way before a vowel."""
+    sounds that differ by a mark, one is the way before a vowel. That last is a reason for two sounds to be one
+    phoneme and none for either to be the one it is written with: without ``placed`` it is left out."""
     there, elsewhere = alphabet.described(rule.there), alphabet.described(rule.elsewhere)
     gained = set(there - elsewhere)
     if rule.either:
@@ -51,7 +52,7 @@ def _general(rule: Rule, mine: set[tuple[str, str]]) -> bool:
         return bool(gained & AT_END)
     if rule.after is None and rule.before == {"edge"}:
         return bool(gained & AT_START)
-    if rule.before is None and rule.after == {"vowel"}:
+    if placed and rule.before is None and rule.after == {"vowel"}:
         liquids = all("liquid" in alphabet.broader(terms) for terms in (there, elsewhere))
         if liquids or not (there ^ elsewhere) & _SCALED:
             return True
@@ -101,6 +102,22 @@ def natural(rule: Rule, mine: set[tuple[str, str]], known: Lessons | None = None
     """Whether the confined sound has a reason to be as it is where it is: by the rules that hold whatever the change,
     or by what solved problems have shown (those of the package's own book when none are given)."""
     return _general(rule, mine) or _met(rule, mine, lessons() if known is None else known)
+
+
+def written_as_confined(rule: Rule, back: Rule, mine: set[tuple[str, str]]) -> bool:
+    """Whether a phoneme said two ways is written with the sound ``rule`` confines, where the other sound's place
+    can be stated as well (``back``) and so the surroundings do not decide. The sound written with fewer marks is the
+    phoneme, a mark being what a sound gains in its place. Of two written as plainly, one confined to before a vowel
+    is the phoneme, since a consonant is said in full before a vowel and weakens where none follows, unless it differs
+    from the other only by what the vowels after it are. ``mine`` are the surroundings of the confined sound."""
+    marks = [sum(char in alphabet.MARKS for char in alphabet.plain(sound)) for sound in (rule.there, rule.elsewhere)]
+    if marks[0] != marks[1]:
+        return marks[0] < marks[1]
+
+    def before_a_vowel(stated: Rule) -> bool:
+        return stated.before is None and stated.after == {"vowel"} and not stated.either
+
+    return before_a_vowel(rule) and not before_a_vowel(back) and not _general(rule, mine, placed=False)
 
 
 def stated_by_reason(rule: Rule) -> int:

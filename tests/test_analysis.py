@@ -12,7 +12,7 @@ from nca.packages import discover, install
 from nca.thinking import through
 from nca.workspace import Workspace
 
-from nca_phonetics import ANALYSIS, IPA, PHONEMES, alphabet, analysis
+from nca_phonetics import ANALYSIS, IPA, PHONEMES, alphabet, analysis, reasons
 
 Where = Callable[[str, str], bool]
 
@@ -184,6 +184,28 @@ def test_a_fricative_and_an_approximant_are_near_enough_to_be_one_phoneme() -> N
     assert analysis.apart("v", "w") == 1.5 and analysis.apart("ʝ", "j") == 0.5 and analysis.apart("p", "f") == 1.5
     found = analysis.analysed("wino wesna wiʃnʲa wikno wulɪtsʲa dawno slowo vdɔma vtʃora vlada vzʲatɪ lev krɔv prawda".split(), asked=[("v", "w")])
     assert groups(found) == {frozenset({"v", "w"})}
+
+
+def test_where_each_sound_has_its_place_the_plainer_one_is_the_phoneme() -> None:
+    words = "pata tika kupa sapi mitu laku ap̚ it̚ uk̚ sap̚ mit̚ luk̚ tap̚ kit̚ pak̚".split()
+    for found in (analysis.analysed(words), analysis.analysed(words, asked=[("p", "p̚"), ("t", "t̚"), ("k", "k̚")])):
+        assert sorted(map(str, found.rules)) == [f"/{stop}/ is [{stop}̚] at the end of a word" for stop in "kpt"]
+        assert found.phonemic("sap̚") == "s a p" and found.said("s a p") == " ".join(analysis.heard("sap̚"))
+
+
+def test_of_two_sounds_as_plain_the_one_before_a_vowel_is_the_phoneme() -> None:
+    found = analysis.analysed("paʔ siʔ luʔ meʔ koʔ naʔ tapa tisu toku ata iti uto anta isto".split())
+    assert [str(rule) for rule in found.rules] == ["/t/ is [ʔ] at the end of a word"]
+
+
+def test_a_sound_that_takes_after_the_vowel_it_stands_before_is_not_thereby_the_phoneme() -> None:
+    vowel, consonant, edge = (frozenset({kind}) for kind in ("vowel", "consonant", "edge"))
+    before_vowels = {("#", "a"), ("a", "i"), ("s", "u")}
+    voiced = analysis.Rule("p", "b", None, vowel)
+    assert not reasons.written_as_confined(voiced, analysis.Rule("b", "p", None, consonant), before_vowels)
+    assert reasons.written_as_confined(analysis.Rule("ʔ", "t", None, vowel), analysis.Rule("t", "ʔ", None, edge), before_vowels)
+    assert not reasons.written_as_confined(analysis.Rule("t", "tʰ", None, vowel), analysis.Rule("tʰ", "t", None, edge), before_vowels)
+    assert reasons.written_as_confined(analysis.Rule("m̥", "m", None, vowel), analysis.Rule("m", "m̥", None, edge), before_vowels)
 
 
 def test_a_class_of_two_terms_may_stand_on_either_side() -> None:
