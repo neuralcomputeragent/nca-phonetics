@@ -49,7 +49,7 @@ from itertools import islice, permutations, product
 from . import parting
 from .reasons import Lessons, _steps, lessons
 from .surroundings import EDGE, MOST, SAME, Rule, _classes, _of, _rank, _rules, _wider, apart, heard
-from .weighing import NEXT, ZERO, Place, _changed, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
+from .weighing import CLUSTERS, NEXT, ZERO, Place, _changed, _cluster, _holds, _places, _reasoned, _sort, _strain, _told, _weak, _where, _widened, _wordiness
 
 TIERS = ("vowel", "liquid", "nasal", "sibilant")
 """The kinds of sound that may follow, or shun, the nearest of their kind before or after."""
@@ -258,6 +258,11 @@ def _account(words: Sequence[tuple[str, str]], known: Lessons, many: int = MANY)
             for side in (1, 2) if mine and first else ():  # next to the very same sound, and nowhere else next to it
                 if all(place[side] == first for place in mine) and not any(place[side] == first for place in other):
                     out.insert(0, Rule(first, second, *((frozenset({SAME}), None) if side == 1 else (None, frozenset({SAME})))))
+            for shape in CLUSTERS if mine and not first and second else ():  # a vowel put in where two consonants would meet at an edge
+                rule = Rule(first, second, *(None if term is None else frozenset({term}) for term in shape[1:3]),
+                            **{slot: frozenset({term}) for slot, term in (("behind", shape[0]), ("beyond", shape[3])) if term is not None})
+                if _cluster(rule) and all(_holds(rule, place) for place in mine) and not any(_holds(rule, place) for place in other):
+                    out.insert(0, rule)
             both = (_of(second) | _of(first)) - (_of(second) & _of(first)) - set(TIERS) if first and second else set()
             gained = sorted(both, key=lambda term: (term not in _of(second), _rank(frozenset({term})), term))  # what the sound gains, then what it loses
             for tier, onward in product((*TIERS, *gained), (False, True)) if mine and not out and first and second else ():

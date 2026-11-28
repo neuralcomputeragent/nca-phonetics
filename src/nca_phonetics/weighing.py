@@ -77,6 +77,20 @@ def _syllable(rule: Rule) -> int:
     return 1 if apart[0] in ("before", "after") else 2
 
 
+CLUSTERS = ((None, "edge", "consonant", "consonant"), (None, "consonant", "consonant", "edge"), ("consonant", "consonant", "edge", None))
+"""Where two consonants would stand together at the edge of a word, as the classes of the sound before the one
+before, the one before, the one after and the one after that: before the two at the beginning of a word, between
+them at its end, and after them there."""
+
+
+def _cluster(rule: Rule) -> bool:
+    """Whether a rule puts a vowel in where two consonants would else stand together at the edge of a word. That is
+    one place and a reason both: a word begins and ends with at most one consonant where the vowel is put in."""
+    if rule.elsewhere or rule.there in (ZERO, NEXT) or "vowel" not in _of(rule.there) or rule.also is not None or rule.last is not None or rule.either:
+        return False
+    return tuple(None if wanted is None else "/".join(sorted(wanted)) for wanted in (rule.behind, rule.before, rule.after, rule.beyond)) in CLUSTERS
+
+
 def _places(rule: Rule) -> int:
     """How many places a rule states: two where two are joined, but for the edge of a syllable, which is one."""
     return 1 if rule.also is None or _syllable(rule) else 2
@@ -86,12 +100,14 @@ def _strain(rule: Rule) -> int:
     """How far a rule is from the plainest kind, in the order of trust: one class of what is said; one class where
     two parts meet, or of what is underneath, or a neighbour that ends a syllable; a statement with a sound beyond a
     neighbour, of what is said and then of what is underneath; two places joined, likewise."""
-    far = 1 if _syllable(rule) == 2 else 2 if rule.behind is not None or rule.beyond is not None else 0
+    far = 1 if _syllable(rule) == 2 else 2 if (rule.behind is not None or rule.beyond is not None) and not _cluster(rule) else 0
     return (4 if _places(rule) > 1 else far) + (rule.under or rule.joint)
 
 
 def _reasoned(rule: Rule, mine: set[Place], known: Lessons) -> bool:
     if rule.there == NEXT:  # a sound wholly like its neighbour
+        return True
+    if _cluster(rule):  # a vowel put in where two consonants would stand together at the edge of a word
         return True
     if not rule.elsewhere and rule.there:  # a sound put in next to its kin: a glide after the vowel of its own gesture
         named, has = (rule.before or frozenset()) | (rule.after or frozenset()), _of(rule.there)

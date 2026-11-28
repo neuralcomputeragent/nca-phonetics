@@ -318,6 +318,13 @@ A ninth set, of the plainer kinds left, run once on 0.33.0: 9 of 12, where 8 was
 runs over nine sets are 58 of 108. One thing followed from it: a rule that makes a consonant fuller just before a
 vowel is counted no reason, whatever the lessons say of its change, so that `t` said as a glottal stop where a
 syllable ends is not turned into a glottal stop said as `t` before a vowel.
+
+Three more statements, on 0.35.0. Accounts alike on every count are told apart by the plainer writing of what is
+underneath. A slot where another sound of the same alternation is put in counts against a put-in rule, so a stop
+put in after a nasal is stated by the nasal's place and not as one stop said three ways. And a vowel put in where
+two consonants would else stand together at the edge of a word (before the two at its beginning, between or after
+them at its end) is one place and has a reason, so it is stated by the two consonants and not by the kind of the
+first. Second runs of the nine sets are then 12, 12, 11, 11, 12, 9, 9, 9, 11, the same under any seed.
 Stress is not tried.
 
 Words may also be given whole (`radəs` "wheel-of"): the gloss says how many parts a word has, and

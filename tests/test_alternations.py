@@ -348,3 +348,10 @@ def test_a_sound_put_in_is_stated_against_the_places_where_another_is_put_in() -
                                           "tu-ri=dew-y nem=moss kun=sand"))
     assert found is not None and parts(found, "y") == ["ri"]  # a stop of the nasal's place is put in, not one stop said three ways
     assert found.said(["moss", "y"]) == "n e m b r i" and found.said(["sand", "y"]) == "k u n d r i"
+
+
+def test_a_vowel_is_put_in_where_two_consonants_would_begin_a_word() -> None:
+    found = alternations.underlying(words("itra=leaf su-tra=their-leaf ikla=stone su-kla=their-stone pan=cup su-pan=their-cup ima=aunt "
+                                          "su-ima=their-aunt su-pli=their-nut su-tal=their-rod"))
+    assert found is not None and parts(found, "leaf", "aunt") == ["tra", "ima"]  # by the two consonants, not by the kind of the first
+    assert found.said(["nut"]) == "i p l i" and found.said(["rod"]) == "t a l"
