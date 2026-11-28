@@ -116,6 +116,34 @@ def test_english_voiceless_stops_are_aspirated_at_the_beginning_of_a_word() -> N
                                                    "/k/ is [kʰ] at the beginning of a word"}
 
 
+GENERAL = {
+    "a front vowel and a palatal place are one gesture": ("ɲina ɲiko aɲi oɲi kuɲi nata noku nesu ana ono une kan sen", ["nɲ"]),
+    "a rounded vowel and a labial place are one gesture": ("kʷul kil kʷot kæt kʷuk kɪs tʷu ti tʷon tæn sʷup sip sʷok sæk", ["k kʷ", "t tʷ", "s sʷ"]),
+    "an advanced consonant is one made further front": ("k̟ino k̟eta k̟ilu k̟emo kala kopu kuna ak̟i ok̟e aka uko tak ruk iku", ["k k̟"]),
+    "an obstruent takes a neighbour's place in its own part of the mouth": ("aɻʂa oɻʂi uɻʂe kaɻʂo sana suko asa osi kasu ɻano oɻa peɻʂu misa", ["s ʂ"]),
+    "a sonorant with no vowel beside it is syllabic": ("batn̩ kotn̩ sedn̩ mapl̩ titl̩ kabl̩ ban kon sen mal til kol nata lako tanla salna", ["n n̩", "l l̩"]),
+    "a phoneme with a way of its own is not asked for a second": (
+        "pane tela kasa porta tempo kampo aɸe iɸo aθo iθa axo uxa laθo liɸa soxo alto arko kampa aso", ["p ɸ", "t θ", "k x"]),
+    "of two phonemes as near, the one whose change has a reason": (
+        "al̥ta ol̥ku un̥ti an̥ka er̥pa or̥to ila ano ura alda onɡa erbi lato nuki rasa mal son tir il̥pa", ["l l̥", "n n̥", "r r̥"]),
+    "the letter for an open vowel is as near as its central reading": ("patə kasə tamə lakə masak tapal kanas sabə rakat napə", ["a ə"]),
+    "a vowel is long at the end of a word": ("taː kiː suː tak kis sut pataː miniː lukuː kasat", ["a aː", "i iː", "u uː"]),
+}
+
+
+@pytest.mark.parametrize("name", GENERAL)
+def test_a_rule_that_holds_whatever_the_language_needs_no_solved_problem(name: str) -> None:
+    words, phonemes = GENERAL[name]
+    found = analysis.analysed(words.split(), known={})
+    assert groups(found) == {frozenset(analysis.heard(sound)[0] for sound in (ways.split() if " " in ways else ways)) for ways in phonemes}
+
+
+def test_two_sounds_are_not_each_the_reason_for_the_other() -> None:
+    found = groups(analysis.analysed("sˤɑf tˤɑb bɑtˤ dˤɑm sam tab bat dam nɑsˤ nas fɑdˤ fad sˤɑm tˤɑl kal mɑtˤɑr".split()))
+    vowels, consonants = {frozenset({"a", "ɑ"})}, {frozenset({plain, plain + "ˤ"}) for plain in "std"}
+    assert found in (vowels, consonants)
+
+
 def test_sounds_that_contrast_are_never_joined() -> None:
     found = analysis.analysed("pata bata tapa taba pita bita".split())
     assert found.rules == () and frozenset({"p", "b"}) in found.contrasts
@@ -127,3 +155,14 @@ def test_the_kernel_analyses_a_list_of_words() -> None:
     asked = Request(ANALYSIS.type(), ((seq_type(IPA.type()), tuple(KOREAN)),), required=frozenset({0}))
     found = through(kernel, Workspace(), budget=4)(asked).value
     assert [str(rule) for rule in found.rules] == ["/s/ is [ʃ] before a close front vowel"]
+
+
+def test_the_kernel_analyses_the_sounds_a_question_names() -> None:
+    store = Store()
+    kernel = Kernel(install(store, discover(store).resolve("nca.phonetics")))
+    words = "lif læf lʊk sɪli fiːɫ mɪɫk pʊɫ bɛɫ hɛɫp lɛt blu fɔɫs lɔ koɫd ple fʊɫ lɪp bɪli".split()
+    asked = Request(ANALYSIS.type(), ((seq_type(IPA.type()), tuple(words)), (seq_type(seq_type(IPA.type())), (("l", "ɫ"),))),
+                    required=frozenset({0, 1}))
+    found = through(kernel, Workspace(), budget=4)(asked).value
+    assert [set(phoneme) for phoneme in found.phonemes if len(phoneme) > 1] == [{"l", analysis.heard("ɫ")[0]}]
+    assert len(found.rules) == 1

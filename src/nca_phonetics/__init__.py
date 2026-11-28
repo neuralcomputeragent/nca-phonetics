@@ -1,6 +1,6 @@
 """A listener for speech sounds: frames that keep a phone alike across speakers, how unlike two stretches are, how a
-fresh stretch reads given a few that someone pointed at, what to do when the reading is unsure, and which of two
-sounds a fresh one is, asking to hear one again while unsure."""
+fresh stretch reads given a few that someone pointed at, what to do when the reading is unsure, which of two sounds a
+fresh one is, asking to hear one again while unsure, and the sounds of a stretch written down in the alphabet."""
 from __future__ import annotations
 
 from collections.abc import Generator
@@ -11,21 +11,25 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet, analysis
+from . import alphabet, analysis, writing
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
-from .hearing import between, heard, melody, named, sounding
+from .hearing import between, heard, level, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSIS", "APART", "COMPARE", "FIND", "HEARD", "INTONE", "IPA", "LISTEN", "LISTEN_IN", "MARKED", "MEANT",
-           "MELODY", "NAMED", "NAME_IN", "PAIR", "PLACE", "POINTED", "READ", "READING", "SAID", "SITUATION", "SOUGHT",
-           "SOUNDS", "STEP", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "Act", "Analysed", "Compare",
-           "Find", "Found", "FromWords", "InWords", "Intone", "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader",
-           "Reading", "Situation", "SoundOf", "SymbolFor", "Tell", "Tokens", "Told", "Transcribed", "Understand",
-           "alphabet", "analysis", "between", "choose", "contribute", "find", "heard", "melody", "named", "sounding", "stressed",
-           "sung", "tell", "told", "unlikeness", "warped"]
+__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "COMPARE", "FIND", "HEARD", "INTONE",
+           "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
+           "PAIR", "PLACE", "POINTED", "READ", "READING", "SAID", "SITUATION", "SOUGHT", "SOUNDS", "STEP",
+           "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
+           "WRITE_DOWN_IN", "WRITE_DOWN_KNOWING", "WRITE_DOWN_LEVELLED",
+           "Act", "Analysed", "AnalysedFor", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
+           "Listen", "ListenIn", "Meant", "NameIn", "Read", "Reader", "Reading", "Situation", "SoundOf", "SymbolFor",
+           "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Understand", "WriteDown", "WriteDownIn",
+           "WriteDownKnowing", "WriteDownLevelled",
+           "alphabet", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
+           "sounding", "stressed", "sung", "tell", "told", "unlikeness", "warped", "writing"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
 HEARD = Constructor("phonetics.heard-frames", "2", 0,
@@ -80,7 +84,22 @@ ANALYSIS = Constructor("phonetics.phonemic-analysis", "1", 0,
                        "For a language's words: the sounds met, a pair of words for every two sounds that contrast, the "
                        "rules by which one phoneme is said two ways, and the phonemes.")
 ANALYSED = Manifest("phonetics/analysed", "1", Contract((seq_type(IPA.type()),), ANALYSIS.type()))
+ANALYSED_FOR = Manifest("phonetics/analysed-for", "1",
+                        Contract((seq_type(IPA.type()), seq_type(seq_type(IPA.type()))), ANALYSIS.type()))
 TRANSCRIBED = Manifest("phonetics/transcribed", "1", Contract((IPA.type(),), SOUNDS.type()))
+KNOWN = Constructor("phonetics.known-language", "1", 0,
+                    "What transcribed texts of one language show: its sounds, and how often each follows those "
+                    "before it.")
+KNOW = Manifest("phonetics/know", "1", Contract((seq_type(IPA.type()),), KNOWN.type()))
+WRITE_DOWN_KNOWING = Manifest("phonetics/write-down-knowing", "1", Contract((WAVE.type(), KNOWN.type()), IPA.type()))
+WRITE_DOWN = Manifest("phonetics/write-down", "1", Contract((WAVE.type(),), IPA.type()))
+WRITE_DOWN_IN = Manifest("phonetics/write-down-in", "1", Contract((WAVE.type(), seq_type(IPA.type())), IPA.type()))
+LEVEL = Constructor("phonetics.level", "1", 0,
+                    "The level of a speaker in a room: the mean and the spread of each of forty bands over stretches "
+                    "of their speech.")
+TAKE_LEVEL = Manifest("phonetics/level", "1", Contract((seq_type(WAVE.type()),), LEVEL.type()))
+WRITE_DOWN_LEVELLED = Manifest("phonetics/write-down-levelled", "1",
+                               Contract((WAVE.type(), seq_type(IPA.type()), LEVEL.type()), IPA.type()))
 LISTEN = Manifest("phonetics/listen", "1", Contract((WAVE.type(),), HEARD.type()))
 INTONE = Manifest("phonetics/intone", "1", Contract((WAVE.type(),), MELODY.type()))
 COMPARE = Manifest("phonetics/compare", "1", Contract((PAIR.type(),), APART.type()))
@@ -252,10 +271,75 @@ class Analysed:
         return analysis.analysed(tuple(words))
 
 
+class AnalysedFor:
+    """The same for the sounds a question names, each group of them asked whether it is one phoneme."""
+
+    manifest = ANALYSED_FOR
+
+    def invoke(self, words: Any, groups: Any) -> analysis.Analysis:
+        return analysis.analysed(tuple(words), tuple(tuple(group) for group in groups))
+
+
+class WriteDown:
+    """The sounds heard in a waveform, in order, each as a symbol of the alphabet, with a space between."""
+
+    manifest = WRITE_DOWN
+
+    def invoke(self, waveform: Any) -> str:
+        return " ".join(writing.written(waveform))
+
+
+class WriteDownIn:
+    """The same, choosing among the symbols given: the sounds of the language spoken, where they are known."""
+
+    manifest = WRITE_DOWN_IN
+
+    def invoke(self, waveform: Any, symbols: Any) -> str:
+        return " ".join(writing.written(waveform, tuple(symbols)))
+
+
+class TakeLevel:
+    """The level of a speaker from several stretches of their speech, to hear a short stretch by."""
+
+    manifest = TAKE_LEVEL
+
+    def invoke(self, waveforms: Any) -> tuple[np.ndarray, np.ndarray]:
+        return level(tuple(waveforms))
+
+
+class WriteDownLevelled:
+    """Speech written down among the symbols given, heard by the level of more of its speaker's speech: for a word
+    or two of a speaker of whom more has been heard."""
+
+    manifest = WRITE_DOWN_LEVELLED
+
+    def invoke(self, waveform: Any, symbols: Any, heard_by: Any) -> str:
+        return " ".join(writing.written(waveform, tuple(symbols), heard_by))
+
+
+class Know:
+    """A language as its transcribed texts show it: which sounds it has and which follow which."""
+
+    manifest = KNOW
+
+    def invoke(self, texts: Any) -> writing.Known:
+        return writing.Known(tuple(texts))
+
+
+class WriteDownKnowing:
+    """The sounds heard in a waveform, written as speech in a language known by its texts."""
+
+    manifest = WRITE_DOWN_KNOWING
+
+    def invoke(self, waveform: Any, known: writing.Known) -> str:
+        return " ".join(writing.written_knowing(waveform, known))
+
+
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
-                            InWords, FromWords, Transcribed, Analysed)))
-    return store.put(Composite("phonetics", "12", tuple(store.put(item) for item in items)))
+                            InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
+                            WriteDownKnowing, TakeLevel, WriteDownLevelled)))
+    return store.put(Composite("phonetics", "15", tuple(store.put(item) for item in items)))

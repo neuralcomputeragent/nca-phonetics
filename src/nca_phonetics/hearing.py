@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from importlib.resources import as_file, files
+from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
@@ -31,16 +32,38 @@ def samples(waveform: Any) -> np.ndarray:
     return wave
 
 
-def bands(wave: np.ndarray) -> np.ndarray:
-    """Forty log-mel bands every 10 ms (25 ms Hann window, pre-emphasis 0.97), each band given zero mean and unit
-    variance over the stretch. A stretch shorter than one window is padded with silence."""
+Level = tuple[np.ndarray, np.ndarray]
+"""The mean and the spread of each of the forty bands over some speech."""
+
+
+def _logged(wave: np.ndarray) -> np.ndarray:
+    """Forty log-mel bands every 10 ms (25 ms Hann window, pre-emphasis 0.97). A stretch shorter than one window is
+    padded with silence."""
     wave = np.pad(wave, (0, max(0, WINDOW - len(wave))))
     wave = np.append(wave[0], wave[1:] - 0.97 * wave[:-1])
     count = 1 + (len(wave) - WINDOW) // HOP
     at = np.arange(WINDOW)[None, :] + HOP * np.arange(count)[:, None]
     power = np.abs(np.fft.rfft(wave[at] * HANN, FFT)) ** 2
-    logged = np.log(power @ BANK.T + 1e-6)
-    return ((logged - logged.mean(0)) / (logged.std(0) + 1e-5)).astype(np.float32)
+    return np.log(power @ BANK.T + 1e-6)
+
+
+def level(waveforms: Iterable[Any]) -> Level:
+    """The level of a speaker in a room: each band's mean and spread over all the stretches given. A stretch of a
+    second or so, such as one word, is better heard by the level of all that the speaker said than by its own, which
+    takes out part of what the word itself is."""
+    logged = [_logged(samples(waveform)) for waveform in waveforms]
+    if not logged:
+        raise ValueError("expected at least one stretch of speech to take the level from")
+    together = np.concatenate(logged)
+    return together.mean(0), together.std(0)
+
+
+def bands(wave: np.ndarray, level: Level | None = None) -> np.ndarray:
+    """The forty log-mel bands every 10 ms, each given zero mean and unit variance: over the stretch itself, or by
+    the ``level`` given."""
+    logged = _logged(wave)
+    mean, spread = (logged.mean(0), logged.std(0)) if level is None else level
+    return ((logged - mean) / (spread + 1e-5)).astype(np.float32)
 
 
 def sounding(waveform: Any, below: float = 50.0, margin: int = 2) -> np.ndarray:

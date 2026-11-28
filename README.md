@@ -24,6 +24,13 @@ needs only NumPy and the core.
 | `phonetics/in-words`, `phonetics/from-words` | `phonetics.sound-terms`, or `phonetics.sound-wording` | the other of the two: `voiceless aspirated dental plosive` |
 | `phonetics/transcribed` | `phonetics.ipa`: a transcription | `phonetics.transcribed-sounds`: its sounds, tones and the signs between them in order, each sound with what is said of it |
 | `phonetics/analysed` | a sequence of `phonetics.ipa`: a language's words in transcription | `phonetics.phonemic-analysis`: a pair of words for every two sounds that contrast, the rules by which one phoneme is said two ways (`/s/ is [ʃ] before a close front vowel`), and the phonemes |
+| `phonetics/analysed-for` | a language's words in transcription; a sequence of groups of `phonetics.ipa`: the sounds a question names | `phonetics.phonemic-analysis` of those sounds: each group asked whether it is one phoneme |
+| `phonetics/write-down` | `phonetics.waveform-16k` | `phonetics.ipa`: the sounds heard, in order, each as a symbol of the alphabet, with a space between |
+| `phonetics/write-down-in` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`: the symbols to choose among, such as one language's sounds | `phonetics.ipa` |
+| `phonetics/level` | a sequence of `phonetics.waveform-16k`: stretches of one speaker in one room | `phonetics.level`: the mean and the spread of each of forty bands over them |
+| `phonetics/write-down-levelled` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`; `phonetics.level` | `phonetics.ipa`: the stretch written among those symbols, heard by the speaker's level and not by its own |
+| `phonetics/know` | a sequence of `phonetics.ipa`: transcribed texts of one language | `phonetics.known-language`: its sounds, and how often each follows those before it |
+| `phonetics/write-down-knowing` | `phonetics.waveform-16k`; `phonetics.known-language` | `phonetics.ipa`: the speech written as that language, by a search in which a sound also counts for how often the language has it there |
 | `phonetics/tell` | `phonetics.tokens-of-two-kinds`: named stretches of a first kind, of a second kind and of a fresh sound, how many more of each may be asked for, and what an asking costs as a share of what a right answer is worth (0.02 unless stated) | `phonetics.told-apart`: the kind the fresh sound is, its lead, the chance that it is right, and the stretches the answer rests on |
 
 The last two let the kernel plan from a waveform to an expert of another package: `listen`, `understand` and `meant`
@@ -77,20 +84,32 @@ voiceless sound`, `/l/ is [ɾ] before a vowel`.
 
 Whether they are joined is a matter of odds. The ways the meetings of the two could have been dealt out stand against
 the classes tried and against how likely the change is beforehand. A change with a reason in its surroundings is
-looked for in few places: a consonant made on the palate before a front vowel, a nasalized vowel after a nasal, a
-stop or a trill let through after a sound that lets the air through, a stop ending in friction before a close vowel,
-a velar beside a vowel that is not front, a vowel long before a voiced sound, a liquid with its own way before a
-vowel, what a sound gains for standing first or last in a word; and a sound loses what the opposite neighbour would
-have given it (a dark `l` clear before a front vowel). A change without a reason needs a hundred times the evidence,
-and an obstruent does not change its manner, its voicing or the part of the mouth it is made with without one at
+looked for in few places. A reason is had in one of two ways. By rules that hold whatever the change: each step of
+it (on one scale of the chart: voicing, place, manner, height, backness, rounding, or a mark) is what is said of the
+neighbours there, a stop or a trill is let through after a sound that lets the air through, a liquid has its own
+way before a vowel, a sound gains what sounds gain for standing first or last in a word, a sonorant with no vowel
+beside it is syllabic. What is said of a neighbour counts across vowels and consonants (`KIN`): a front vowel and a
+palatal place are one gesture, a back vowel and a velar, uvular or pharyngeal one, a rounded vowel and a labial one,
+so `/n/ is [ɲ] before a close vowel` has its reason though the chart says `palatal` of no vowel. Or by what a solved
+problem has shown: `problems.json` is a book of 47 problems with their keys, and from each key `taught` reads
+lessons, one for every step of a change with the smallest class of neighbours that tells where it happens (an
+alveolar made postalveolar before a front vowel, a vowel nasalized after a nasal, a sonorant voiceless at the end
+of a word); a change has a reason when every step of it was met in such surroundings in the book. So the
+particular reasons are learned, and the book grows by problems; `analysed(words, known=...)` takes other lessons
+than the book's. A key added to the book should be checked against the others before it is kept: a lesson read off
+one key can fit an accident in another problem (a key for vowels long at the end of a word, read the other way
+round, joined two vowels of another language). A change without a reason needs a hundred times the evidence, and an obstruent does not change
+its manner, its voicing or the part of the mouth it is made with without one at
 all. Pairs that share a step of change under one rule are one rule and their evidence counts together, which is how
 fifteen words settle that `t`, `s` and `z` are each said further back before `i` when no pair could settle it alone;
 once a rule is settled, a sound met too seldom to judge stands beside one that changes in exactly the same way. Two
 more sounds of the same kind that differ in just that way where the rule does not hold speak against it: Russian
 `tʲ` at the end of a word shows that the consonants are not palatalized by the vowel after them, so it is the vowel
 that follows from the consonant. A class may stand on either side (`/q/ is [k] next to a front vowel`). A sound is a
-way of saying the nearest phoneme the rule allows, a phoneme has one way in one place, and one said three ways has
-as its home the way met in the most surroundings.
+way of saying the nearest phoneme the rule allows and, of those as near, one whose change has its reason there; a
+phoneme has one way in one place, and one said three ways has as its home the way met in the most surroundings. Two
+sounds are never each the reason for the other: once a vowel is found backed beside a pharyngealized consonant, that
+consonant is not then taken for a plain one pharyngealized by the vowel.
 
 A course problem usually names the sounds to look at. `analysed(words, asked=...)` takes such groups of sounds,
 looks at those only, and asks no odds of them: two named sounds are apart where two words differ in them alone, one
@@ -100,14 +119,63 @@ differ as the named ones do still speak against a rule they do not keep to: Germ
 the end of a word is not taken for a way of saying `ɡ`.
 
 In languages made with one known rule (eight kinds of rule, twenty or more languages of 600 words each) it finds that
-rule and no other every time. `tests/test_analysis_problems.py` holds 47 problems of the kind a first course sets,
-on lists of 11 to 44 words. With no sound named it solves 37 of them, and it was mended on those: the figures that
-count are those of each set while still unseen, 3 of thirteen, then 7, 4 and 4 of twelve. Each mending brought its
-own set to ten or more and carried to about a third of the next; what it lacks is each time a reason nobody had
-written into it. With the sounds named it solved 45 of 49 the first time it was run on them and solves 47 now. The
-two it cannot solve either way: Northern Italian `z` stands between vowels or before a voiced consonant, and it
-cannot say "or"; and in Canadian raising the first half of a diphthong follows from the consonant two sounds on,
-where it reads only the sound before and the sound after.
+rule and no other every time. The book's 47 problems are lists of 11 to 44 words. With the sounds named all 47 are
+solved, also when a problem's own key is held out of the lessons. With no sound named 40 are solved, 31 of them from
+the lessons of the other problems alone; the other nine each rest on a step that no other key shows (a vowel long
+before a voiced sound, a nasal made a plosive at the beginning of a word). The seven it does not solve join or
+leave apart a sound on too few words, and two of the book's first 49 problems are not in it at all because it
+cannot state them: Northern Italian `z` stands between vowels or before a voiced consonant, and it cannot say "or";
+in Canadian raising the first half of a diphthong follows from the consonant two sounds on, where it reads only the
+sound before and the sound after.
+
+The figures that count are those of a set while still unseen, each of twelve or thirteen problems written whole and
+run once: with no sound named 3, 7, 4 and 4 for the four sets that became the book, each run before the mending
+that followed it; then 8 of 12 and 5 of 12 on two later sets (the first of the two written by someone who knew what
+reasons the analysis held, the second not sifted for what it can do), and with the sounds named 45 of the first 49,
+then 12 of 12 and 11 of 12, the one miss a slip in the key. Until the sixth set the particular reasons were a table
+written by hand. Set beside it on the two later sets, the lessons of the book with the general rules solve 9 and 6
+where the table solved 10 and 6, so the table was taken out. What the book cannot give is a step no key in it
+shows: a consonant rounded before a rounded vowel, a vowel fronted after a palatal.
+
+## Writing down
+
+`writing.written(waveform)` gives the sounds heard in a stretch of speech, in order, each as a symbol of the alphabet.
+A reader passes over the whole stretch both ways, given what the two listeners keep of the sound and the forty bands
+beside it, and scores every 20 ms "nothing" and each of 50 terms the alphabet says of sounds (voiced, velar, plosive,
+long). A symbol's score is the sum of the scores of its terms, so the symbols chosen among may be any the alphabet
+can describe: `written(waveform, symbols)` chooses among those given, such as one language's sounds, whether or not
+the reader was fitted on them. What is written is the best choice at each step, equal neighbours run together and
+"nothing" left out. The reader was fitted on read speech of eight languages with the sequence of sounds alone as
+its guide (no edges), the two listeners left as they are (4.9 hours of fitting on 150 hours of speech).
+
+A short stretch is heard by more of its speaker. The bands are given zero mean and unit spread, by default over the
+stretch itself; that suits a sentence, and takes out of a single word part of what the word is (a word of hissing
+sounds and a word of open vowels come out alike in their band means). `hearing.level(waveforms)` takes a speaker's
+level from several stretches, and `written(waveform, symbols, level)` and `written_knowing(waveform, known, level)`
+hear by it. On one-second words of 19 languages the reader was never fitted on (1,227 words that phoneticians
+transcribed, each language's own symbols to choose among) the errors fall from 57.4 to 50.2 a hundred sounds, in
+every one of the 19, with nothing fitted.
+
+A language one has been taught is written down better. `writing.Known(texts)` takes transcribed texts of a language
+and counts each sound after up to seven before it; `written_knowing(waveform, known)` then searches over whole
+writings in that language's sounds, a sound counting also for how often the language has it after those written
+before it (0.6 of the log of that chance, and 2.5 for every sound written, since the reader alone leaves out far
+more sounds than it puts in). The texts teach which sounds, syllables and words the language has; no speech of it is
+needed for that, and no table is shipped: whoever has texts gives them. Texts should be in the symbols the speech
+is transcribed in: an English `ɹ` given as `r` is scored as a trill and is lost. A sound set apart by spaces is read
+as one sound where the alphabet reads it as one, so `ts` between spaces is the affricate.
+
+Measured with `evaluation/write_down.py`, every utterance one request to the kernel from its mp3, on speakers the
+reader never heard (60 utterances a language, 13,684 sounds; Italian and Spanish were never fitted at all). Errors
+for every hundred sounds of a transcript:
+
+| | Catalan | Belarusian | French | German | English | Italian | Spanish |
+|---|---|---|---|---|---|---|---|
+| the language's sounds to choose among | 16.3 | 20.3 | 25.8 | 31.7 | 35.7 | 38.4 | 48.8 |
+| the language known by its texts | 11.1 | 15.1 | 22.2 | 22.8 | 30.2 | 27.3 | 45.4 |
+
+A request takes 0.07 to 0.10 s. Spanish had 637 texts and is hardly helped by them; the others had 4,700 to
+16,300.
 
 ## The listener
 
