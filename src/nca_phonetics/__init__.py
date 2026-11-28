@@ -11,7 +11,7 @@ from nca.abi import Contract, Manifest, Request, seq_type
 from nca.objects import Composite, Constructor, Primitive, Ref, Store
 from nca.asking import Learning, Sureness
 
-from . import alphabet, analysis, writing
+from . import alphabet, alternations, analysis, writing
 from .acting import Situation, choose
 from .comparing import stressed, sung, unlikeness, warped
 from .finding import Found, find
@@ -19,16 +19,16 @@ from .hearing import between, heard, level, melody, named, sounding
 from .reading import Reader, Reading
 from .telling import Tokens, Told, learner, tell, told
 
-__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "FIND", "HEARD", "INTONE",
-           "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
-           "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SITUATION", "SOUGHT", "SOUNDS", "STEP",
-           "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
+__all__ = ["ACT", "AGAIN", "ANALYSED", "ANALYSED_FOR", "ANALYSIS", "APART", "CLASS", "CLASS_OF", "COMPARE", "CUT", "FIND", "GLOSS", "HEARD",
+           "INTONE", "IPA", "KNOW", "KNOWN", "LEVEL", "LISTEN", "LISTEN_IN", "MARKED", "MEANT", "MELODY", "NAMED", "NAME_IN",
+           "PAIR", "PHONEMES", "PHONEMIC", "PLACE", "POINTED", "READ", "READING", "SAID", "SAID_AS", "SAID_OF", "SITUATION", "SOUGHT", "SOUNDS",
+           "STEP", "TAKE_LEVEL", "TAUGHT", "TELL", "TOKENS", "TOLD", "UNDER", "UNDERLYING", "UNDERSTAND", "WAVE", "WORDING", "WRITE_DOWN",
            "WRITE_DOWN_IN", "WRITE_DOWN_KNOWING", "WRITE_DOWN_LEVELLED",
            "Act", "Analysed", "AnalysedFor", "ClassOf", "Compare", "Find", "Found", "FromWords", "InWords", "Intone", "Know",
-           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "Situation", "SoundOf", "SymbolFor",
-           "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Understand", "WriteDown", "WriteDownIn",
+           "Listen", "ListenIn", "Meant", "NameIn", "Phonemic", "Read", "Reader", "Reading", "SaidAs", "SaidOfParts", "Situation", "SoundOf",
+           "SymbolFor", "TakeLevel", "Tell", "Tokens", "Told", "Transcribed", "Underneath", "Understand", "WriteDown", "WriteDownIn",
            "WriteDownKnowing", "WriteDownLevelled",
-           "alphabet", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
+           "alphabet", "alternations", "analysis", "between", "choose", "contribute", "find", "heard", "level", "melody", "named",
            "sounding", "stressed", "sung", "tell", "told", "unlikeness", "warped", "writing"]
 
 WAVE = Constructor("phonetics.waveform-16k", "1", 0, "Finite mono samples at 16 kHz, between -1 and 1.")
@@ -97,6 +97,15 @@ CLASS = Constructor("phonetics.sound-class", "1", 0,
                     "front rounded vowel): the fewest terms said of each of them and of no other sound of the "
                     "language. The words `no class` where no terms tell them from the rest.")
 CLASS_OF = Manifest("phonetics/class-of", "1", Contract((seq_type(IPA.type()), seq_type(IPA.type())), CLASS.type()))
+CUT = Constructor("phonetics.cut-word", "1", 0, "A word in transcription with a hyphen between its parts (`rad-əs`).")
+GLOSS = Constructor("phonetics.gloss", "1", 0,
+                    "The names of a word's parts in order, with a hyphen between (`wheel-of`): one name for each part, "
+                    "the same name wherever the part is the same.")
+UNDER = Constructor("phonetics.underlying-forms", "1", 0,
+                    "For words in which a part is said more than one way: what each part is underneath, and the rules "
+                    "by which a sound underneath is said otherwise, dropped, or put in. Empty where no account stands.")
+UNDERLYING = Manifest("phonetics/underlying", "1", Contract((seq_type(CUT.type()), seq_type(GLOSS.type())), UNDER.type()))
+SAID_OF = Manifest("phonetics/said-of-parts", "1", Contract((UNDER.type(), GLOSS.type()), IPA.type()))
 KNOWN = Constructor("phonetics.known-language", "1", 0,
                     "What transcribed texts of one language show: its sounds, and how often each follows those "
                     "before it.")
@@ -318,6 +327,25 @@ class ClassOf:
         return "no class" if terms is None else alphabet.class_label(terms)
 
 
+class Underneath:
+    """What the parts of some words are underneath, from the words cut into their parts and the names of the parts."""
+
+    manifest = UNDERLYING
+
+    def invoke(self, words: Any, glosses: Any) -> alternations.Underlying:
+        found = alternations.underlying(tuple(zip(words, glosses, strict=True)))
+        return alternations.Underlying({}, ()) if found is None else found
+
+
+class SaidOfParts:
+    """A word of the parts a gloss names as it is said by their underlying forms and rules, a space between its sounds."""
+
+    manifest = SAID_OF
+
+    def invoke(self, found: alternations.Underlying, gloss: str) -> str:
+        return found.said(gloss.split("-"))
+
+
 class WriteDown:
     """The sounds heard in a waveform, in order, each as a symbol of the alphabet, with a space between."""
 
@@ -375,9 +403,9 @@ class WriteDownKnowing:
 
 def contribute(store: Store) -> Ref:
     items = (WAVE, HEARD, MELODY, PAIR, APART, POINTED, TAUGHT, READING, SITUATION, STEP, SOUGHT, PLACE, NAMED, MARKED, AGAIN, TOKENS,
-             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES,
+             TOLD, IPA, SAID, WORDING, SOUNDS, ANALYSIS, KNOWN, LEVEL, CLASS, PHONEMES, CUT, GLOSS, UNDER,
              *(Primitive(kind.manifest, f"{__name__}:{kind.__name__}", {})
                for kind in (Listen, Intone, Compare, Read, Act, Find, Understand, Meant, ListenIn, NameIn, Tell, SoundOf, SymbolFor,
                             InWords, FromWords, Transcribed, Analysed, AnalysedFor, WriteDown, WriteDownIn, Know,
-                            WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf)))
-    return store.put(Composite("phonetics", "18", tuple(store.put(item) for item in items)))
+                            WriteDownKnowing, TakeLevel, WriteDownLevelled, Phonemic, SaidAs, ClassOf, Underneath, SaidOfParts)))
+    return store.put(Composite("phonetics", "19", tuple(store.put(item) for item in items)))

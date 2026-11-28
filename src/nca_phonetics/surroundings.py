@@ -25,8 +25,9 @@ class Rule:
     """One phoneme said two ways: ``there`` where the sound before, the sound after, or both are of the classes given
     (the edge of a word is the class ``edge``), ``elsewhere`` in every other place. With ``either`` the two classes
     are one and the same, and it is enough that the sound before or the sound after is of it. ``behind`` and
-    ``beyond`` are classes of the sound before the one before and of the sound after the one after, and ``also`` is
-    a second place where the phoneme is said the same way."""
+    ``beyond`` are classes of the sound before the one before and of the sound after the one after, ``also`` is a
+    second place where the phoneme is said the same way, and ``last`` is a class of the vowel before, whatever
+    consonants stand between."""
 
     elsewhere: str
     there: str
@@ -36,6 +37,7 @@ class Rule:
     behind: frozenset[str] | None = None
     beyond: frozenset[str] | None = None
     also: Rule | None = None
+    last: frozenset[str] | None = None
 
     def __str__(self) -> str:
         return f"/{self.elsewhere}/ is [{self.there}] {self.place()}"
@@ -46,34 +48,42 @@ class Rule:
             kind = "vowel" if terms & (frozenset(alphabet.HEIGHTS) | frozenset(alphabet.BACKNESSES) | frozenset(alphabet.ROUNDINGS)
                                        | {"vowel", "high", "low", "nonhigh", "nonlow", "nonfront", "nonback", "oral"}) \
                 else "consonant" if terms & (frozenset(alphabet.PLACES) | frozenset(alphabet.MANNERS) | {"consonant", "plain"}) else "sound"
-            return " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
+            words = " ".join([*sorted(terms - {"vowel", "consonant"}), kind])
+            return f"an {words}" if words[0] in "aeiou" else f"a {words}"
 
         if self.either:
-            place = f"next to a {named(self.after)}"
+            place = f"next to {named(self.after)}"
+        elif self.before is not None and self.after == {"edge"}:
+            place = f"after {named(self.before)} at the end of a word"
+        elif self.after is not None and self.before == {"edge"}:
+            place = f"before {named(self.after)} at the beginning of a word"
         elif self.before is not None and self.after is not None:
-            place = f"between a {named(self.before)} and a {named(self.after)}"
+            place = f"between {named(self.before)} and {named(self.after)}"
         elif self.after is not None:
-            place = "at the end of a word" if self.after == {"edge"} else f"before a {named(self.after)}"
+            place = "at the end of a word" if self.after == {"edge"} else f"before {named(self.after)}"
         elif self.before is not None:
-            place = "at the beginning of a word" if self.before == {"edge"} else f"after a {named(self.before)}"
+            place = "at the beginning of a word" if self.before == {"edge"} else f"after {named(self.before)}"
         else:
             place = ""
         if self.beyond is not None:
-            place += (" where " if place else "where ") + ("the sound after ends the word" if self.beyond == {"edge"} else f"a {named(self.beyond)} follows the sound after")
+            place += (" where " if place else "where ") + ("the sound after ends the word" if self.beyond == {"edge"} else f"{named(self.beyond)} follows the sound after")
         if self.behind is not None:
-            place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"a {named(self.behind)} stands before the sound before")
+            place += (" where " if place else "where ") + ("the sound before begins the word" if self.behind == {"edge"} else f"{named(self.behind)} stands before the sound before")
+        if self.last is not None:
+            place += (" where " if place else "where ") + f"the vowel before is {named(self.last)}"
         return place if self.also is None else f"{place}, or {self.also.place()}"
 
     def terms(self) -> int:
         """How much the rule says of its place: the terms of its classes, those of a second place among them."""
-        mine = sum(len(wanted) for wanted in (self.before, self.after, self.behind, self.beyond) if wanted is not None)
+        mine = sum(len(wanted) for wanted in (self.before, self.after, self.behind, self.beyond, self.last) if wanted is not None)
         return mine + (self.also.terms() if self.also is not None else 0)
 
-    def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None) -> bool:
-        """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them count
-        where the rule names them and they are given; one not given is taken to fit."""
+    def holds(self, before: str, after: str, behind: str | None = None, beyond: str | None = None, last: str | None = None) -> bool:
+        """Whether the phoneme is said the second way between these two neighbours. The sounds beyond them and the
+        vowel before count where the rule names them and they are given; one not given is taken to fit."""
         fits = [wanted is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.before, before), (self.after, after))]
-        far = all(wanted is None or neighbour is None or wanted <= _of(neighbour) for wanted, neighbour in ((self.behind, behind), (self.beyond, beyond)))
+        far = all(wanted is None or neighbour is None or wanted <= _of(neighbour)
+                  for wanted, neighbour in ((self.behind, behind), (self.beyond, beyond), (self.last, last)))
         return ((any(fits) if self.either else all(fits)) and far) or (self.also is not None and self.also.holds(before, after, behind, beyond))
 
 
@@ -201,10 +211,12 @@ Wide = tuple[str, str, str, str]
 one after that."""
 
 
-def _far(root: str, there: str, mine: set[Wide], other: set[Wide]) -> Rule | None:
+def _far(root: str, there: str, mine: set[Wide], other: set[Wide], both: bool = False) -> Rule | None:
     """A rule that tells ``mine`` from ``other`` by one term of a sound beyond a neighbour, alone or with one term of
-    a neighbour: the plainest found, the sound after before the sound before."""
-    gained = alphabet.described(there) - alphabet.described(root)  # a term the sound itself gains is the likelier reason, and is tried first
+    a neighbour: the plainest found, the sound after before the sound before. With ``both``, where none does, by one
+    term of each neighbour and one of a sound beyond. Either sound may be nothing (a sound dropped or put in)."""
+    # A term the sound itself gains is the likelier reason, and is tried first.
+    gained = alphabet.described(there) - alphabet.described(root) if root and there else frozenset()
     common = [sorted(frozenset.intersection(*(_of(place[at]) for place in mine)), key=lambda term: (term not in gained, _rank(frozenset({term}))))
               for at in range(4)]
     theirs = [[_of(place[at]) for at in range(4)] for place in other]
@@ -219,16 +231,24 @@ def _far(root: str, there: str, mine: set[Wide], other: set[Wide]) -> Rule | Non
                     if not any(close in has[near] and term in has[far] for has in theirs):
                         sides = (frozenset({close}), None) if near == 1 else (None, frozenset({close}))
                         return Rule(root, there, *sides, False, *((frozenset({term}), None) if far == 0 else (None, frozenset({term}))))
+    for far in (3, 0) if both else ():
+        for before in common[1]:
+            for after in common[2]:
+                for term in common[far]:
+                    if not any(before in has[1] and after in has[2] and term in has[far] for has in theirs):
+                        return Rule(root, there, frozenset({before}), frozenset({after}), False,
+                                    *((frozenset({term}), None) if far == 0 else (None, frozenset({term}))))
     return None
 
 
-def _wider(root: str, there: str, mine: set[Wide], other: set[Wide]) -> Rule | None:
+def _wider(root: str, there: str, mine: set[Wide], other: set[Wide], both: bool = False) -> Rule | None:
     """A rule for a pair that no one class of the neighbours tells apart: by a sound beyond a neighbour, or as two
-    places joined by "or", the first of them holding in as many of the sound's places as can be."""
+    places joined by "or", the first of them holding in as many of the sound's places as can be. ``both`` as in
+    ``_far``."""
     def told(some: set[Wide]) -> Rule | None:
         near = {(place[1], place[2]) for place in some}
         shape = next((shape for shape, _ in _rules(near, {(place[1], place[2]) for place in other})), None) if not near & {(p[1], p[2]) for p in other} else None
-        return Rule(root, there, *shape) if shape is not None else _far(root, there, some, other)
+        return Rule(root, there, *shape) if shape is not None else _far(root, there, some, other, both)
 
     whole = told(mine)
     if whole is not None:

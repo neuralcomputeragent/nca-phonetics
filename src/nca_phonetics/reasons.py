@@ -127,7 +127,7 @@ def stated_by_reason(rule: Rule) -> int:
     gained = alphabet.described(rule.there) - alphabet.described(rule.elsewhere)
     reason = gained.union(*(theirs for pair in KIN for mine, theirs in (pair, pair[::-1]) if gained & mine))
     return sum(len(wanted & reason) for part in (rule, rule.also) if part is not None
-               for wanted in (part.before, part.after, part.behind, part.beyond) if wanted is not None)
+               for wanted in (part.before, part.after, part.behind, part.beyond, part.last) if wanted is not None)
 
 
 def natural_wider(rule: Rule, mine: set[Wide], known: Lessons | None = None) -> bool:

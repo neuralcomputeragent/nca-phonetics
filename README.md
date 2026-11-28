@@ -28,6 +28,8 @@ needs only NumPy and the core.
 | `phonetics/phonemic` | a `phonetics.phonemic-analysis`; `phonetics.ipa`: a word in transcription | `phonetics.phonemic-form`: the word as its phonemes, each written as its phoneme is said elsewhere, with a space between |
 | `phonetics/said-as` | a `phonetics.phonemic-analysis`; a `phonetics.phonemic-form` | `phonetics.ipa`: the word as the rules of the analysis have it said |
 | `phonetics/class-of` | a sequence of `phonetics.ipa`: some sounds; a sequence of `phonetics.ipa`: the sounds of their language | `phonetics.sound-class`: the class they are among those sounds in a phonetician's words (`voiceless plosive`), or `no class` |
+| `phonetics/underlying` | a sequence of `phonetics.cut-word`: words with a hyphen between their parts; a sequence of `phonetics.gloss`: the names of each word's parts | `phonetics.underlying-forms`: what each part is underneath, and the rules by which it is said as it is |
+| `phonetics/said-of-parts` | a `phonetics.underlying-forms`; a `phonetics.gloss` | `phonetics.ipa`: the word of those parts as it is said, with a space between its sounds |
 | `phonetics/write-down` | `phonetics.waveform-16k` | `phonetics.ipa`: the sounds heard, in order, each as a symbol of the alphabet, with a space between |
 | `phonetics/write-down-in` | `phonetics.waveform-16k`; a sequence of `phonetics.ipa`: the symbols to choose among, such as one language's sounds | `phonetics.ipa` |
 | `phonetics/level` | a sequence of `phonetics.waveform-16k`: stretches of one speaker in one room | `phonetics.level`: the mean and the spread of each of forty bands over them |
@@ -189,6 +191,42 @@ they are themselves said, so a rule that waits on another's outcome gets it (a v
 nasal, where the nasal is velar only before a velar). Every word of every problem on file, 5,200 readings with and
 without the sounds named, comes back from its phonemic form as it was written; and of twelve phonemic words that are
 in no problem's data, all twelve were said as the key has them on the first run.
+
+## Alternations
+
+`nca_phonetics.alternations` does the other half of a first course: words given cut into their parts with what each
+part means (`rat` "wheel", `rad-əs` "wheel-of"), where a part is said more than one way, and the question what the
+part is underneath and by what rule it comes to be said as it is. The two sounds are both phonemes of the language,
+so the analysis of contrast has nothing to say; the reasoning is its own, on the same classes and reasons.
+
+```python
+from nca_phonetics import alternations
+
+found = alternations.underlying([("rat", "wheel"), ("rad-əs", "wheel-of"), ("rat", "advice"), ("rat-əs", "advice-of")])
+found.parts["wheel"]                         # ('r', 'a', 'd')
+[alternations.worded(rule) for rule in found.rules]   # ['/d/ is [t] at the end of a word']
+found.said(["wheel", "of"])                  # 'r a d ə s'
+```
+
+An account ("the part has `d`, said `t` at the end of a word") stands if its rule is true of every word given: the
+places where the alternating sound is said the second way must be of a class that no place of the first sound is
+of, in any word. A stem that keeps `t` between vowels is what refutes "`t` is voiced between vowels". A sound
+dropped is an alternation with nothing (it is underneath, and said as nothing where no kept instance of it stands);
+a sound put in has nothing underneath, and its place must be one that no two sounds standing together anywhere are
+of. A vowel that alternates with a vowel where no class of its neighbours says why may take after the vowel before
+it, whatever consonants stand between. Of the accounts that stand, the one that states all the alternations with
+the fewest places is taken, so a pair that no stem settles goes the way of the pairs beside it; then the one whose
+changes have their reasons; then the one in the plainer words. A rule shared by several sounds reaches the other
+sounds of the plainest class it is true of, where the change gives a sound the language has. The answer is
+checked: every word given, said from its parts' underlying forms by the rules, must come back, and a rule that
+waits on another's outcome gets it. Where no account stands the answer is nothing.
+
+Two sets of twelve problems were each written whole, with new words of the same parts as tests, and run once. The
+first, run on a first version that knew only one sound for another between two neighbours: 6 of 12, as said
+beforehand (the same set afterwards: 12). The second, on the module as it is: 10 of 12, where 9 was said. Not
+reached: a part said three ways of which one adds a sound (`s`, `z`, `ɪz`), and a cause anywhere earlier in the
+word (`-alis`, `-aris` after a stem with an `l`). Not tried: rules that must apply in an order other than each on
+the other's outcome, tone, stress, and words not cut into their parts.
 
 ## Writing down
 
